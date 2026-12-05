@@ -85,7 +85,16 @@ cp .env.example .env      # заполните ключи тех перевоз�
 npm start                 # http://localhost:8080
 ```
 
-Браузерный режим (Ozon / Wildberries):
+Лендинг обслуживается тем же сервером: `public/index.html` на `/`, логотипы служб —
+`public/img/logos/*` на `/img/…`, шрифт — `public/fonts/*` на `/fonts/…`.
+Шрифт **Manrope** (переменный, с кириллицей) раздаётся локально, без внешних
+запросов к Google Fonts; пересобрать файлы шрифта можно так:
+
+```bash
+node scripts/fetch-fonts.mjs
+```
+
+Браузерный режим (Ozon / Wildberries / 5Post):
 
 ```bash
 npm run install:browser   # ставит playwright + Chromium
@@ -110,7 +119,7 @@ curl "http://localhost:8080/api/track/cdek/1039749256"
 
 ### `GET /api/track/:carrier/:number`
 
-`carrier` — `cdek`, `cdek-public`, `russianpost`, `russianpost-public`, `boxberry`, `ozon`, `wildberries`, `yandexmarket`, `trackgo`, `gdeposylka`, `auto`.
+`carrier` — `cdek`, `cdek-public`, `russianpost`, `russianpost-public`, `boxberry`, `ozon`, `cainiao`, `aliexpress`, `fivepost`, `wildberries`, `yandexmarket`, `trackgo`, `gdeposylka`, `auto`.
 
 ### `GET /api/track?carrier=auto&number=...`
 

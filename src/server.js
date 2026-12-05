@@ -190,8 +190,8 @@ const server = http.createServer(async (req, res) => {
       return await handleTrack(res, carrier, number);
     }
 
-    // --- статика: логотипы и картинки ---
-    if (url.pathname.startsWith("/img/")) {
+    // --- статика: логотипы, шрифты и картинки ---
+    if (url.pathname.startsWith("/img/") || url.pathname.startsWith("/fonts/")) {
       const rel = decodeURIComponent(url.pathname).replace(/^[/\\]+/, "");
       const file = path.resolve(PUBLIC_DIR, rel);
       const inside = file === PUBLIC_DIR || file.startsWith(PUBLIC_DIR + path.sep);
@@ -205,6 +205,10 @@ const server = http.createServer(async (req, res) => {
           ".ico": "image/x-icon",
           ".css": "text/css; charset=utf-8",
           ".js": "text/javascript; charset=utf-8",
+          ".woff2": "font/woff2",
+          ".woff": "font/woff",
+          ".ttf": "font/ttf",
+          ".otf": "font/otf",
         };
         const ext = path.extname(file).toLowerCase();
         res.writeHead(200, {
