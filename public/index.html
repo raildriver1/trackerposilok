@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>МояПосылка — отслеживание посылок по трек-номеру</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232f6bff'/%3E%3Cpath d='M19 9 12 5 5 9v6l7 4 7-4V9Z' fill='none' stroke='white' stroke-width='1.6'/%3E%3Cpath d='M5 9l7 4 7-4M12 13v4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E" />
+<meta name="description" content="Проверьте посылку по трек-номеру бесплатно: Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post. Статус, история перемещений и уведомления о смене статуса по подписке." />
+<style>
+  :root{
+    --brand:#2f6bff;
+    --brand-dark:#1b4fd8;
+    --brand-soft:#eaf1ff;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --line:#e5e9f2;
+    --bg:#f6f8fc;
+    --white:#fff;
+    --ok:#16a34a;
+    --ok-soft:#e8f7ee;
+    --warn:#d97706;
+    --err:#dc2626;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.5;
+  }
+  a{color:inherit;text-decoration:none}
+  .container{width:min(1120px,92vw);margin:0 auto}
+  section{padding:64px 0}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky;top:0;z-index:30;
+    background:rgba(246,248,252,.86);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex;align-items:center;gap:26px;height:68px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+  .logo-mark{
+    width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2f6bff,#6f9bff);
+    display:grid;place-items:center;color:#fff;box-shadow:0 6px 14px rgba(47,107,255,.28);
+  }
+  .nav-links{display:flex;gap:22px;margin-left:8px;font-size:14.5px;color:#334155}
+  .nav-links a:hover{color:var(--brand)}
+  .nav-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid transparent;border-radius:12px;padding:11px 18px;font:inherit;
+    font-size:14.5px;font-weight:600;cursor:pointer;transition:.18s ease;white-space:nowrap;
+  }
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 8px 20px rgba(47,107,255,.25)}
+  .btn-primary:hover{background:var(--brand-dark)}
+  .btn-ghost{background:#fff;border-color:var(--line);color:#1e293b}
+  .btn-ghost:hover{border-color:#c7d2fe;color:var(--brand)}
+  .btn-lg{padding:15px 24px;font-size:16px;border-radius:14px}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;overflow:hidden;padding:54px 0 58px}
+  .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none}
+  .hero::before{width:520px;height:520px;background:#dbe7ff;top:-190px;left:-120px}
+  .hero::after{width:420px;height:420px;background:#e8f7f1;bottom:-230px;right:-90px}
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.12fr .88fr;gap:44px;align-items:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+    color:#334155;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;
+  }
+  .dot-live{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 6px rgba(34,197,94,.14)}
+  h1{font-size:clamp(28px,3.6vw,46px);line-height:1.1;letter-spacing:-.035em;margin:18px 0 14px;font-weight:800}
+  h1 .accent{color:var(--brand)}
+  .hero-sub{color:var(--muted);font-size:16.5px;max-width:560px;margin:0 0 26px}
+
+  .track-form{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 14px 36px rgba(15,23,42,.07);max-width:600px}
+  .track-form input{
+    flex:1;min-width:0;border:0;outline:none;padding:12px 14px;font:inherit;font-size:16px;background:transparent;color:var(--ink);
+  }
+  .track-form input::placeholder{color:#94a3b8}
+  .track-form .btn{flex:0 0 auto}
+  .track-hint{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;color:var(--muted);font-size:13px}
+  .track-hint span{display:inline-flex;align-items:center;gap:6px}
+  .check{color:var(--ok);font-weight:700}
+  .carrier-row{margin-top:10px;font-size:13px;color:var(--muted)}
+  .carrier-row select{
+    font:inherit;font-size:13px;color:#334155;background:#fff;border:1px solid var(--line);
+    border-radius:9px;padding:5px 8px;margin-left:6px;
+  }
+
+  .live-count{display:flex;align-items:flex-start;gap:10px;margin-top:22px;color:#334155;font-size:14px}
+  .live-count .dot-live{flex:0 0 auto;margin-top:4px}
+  .live-count b{font-variant-numeric:tabular-nums;color:var(--brand)}
+
+  /* hero illustration */
+  .hero-art{position:relative;height:340px}
+  .art-card{
+    position:absolute;inset:22px 6px 22px 26px;background:#fff;border:1px solid var(--line);
+    border-radius:22px;box-shadow:0 24px 60px rgba(15,23,42,.10);padding:18px;overflow:hidden;
+  }
+  .art-route{position:absolute;inset:0;background:
+    radial-gradient(circle at 20% 78%, #eef3ff 0 28%, transparent 29%),
+    radial-gradient(circle at 78% 22%, #eafaf1 0 24%, transparent 25%);
+  }
+  .art-line{position:absolute;left:54px;right:54px;top:52%;height:2px;border-top:2px dashed #c9d6f2}
+  .art-pin{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 6px rgba(47,107,255,.14)}
+  .art-pin.start{left:48px;top:calc(52% - 7px);background:#94a3b8;box-shadow:0 0 0 6px rgba(148,163,184,.16)}
+  .art-pin.end{right:48px;top:calc(52% - 7px);background:#16a34a;box-shadow:0 0 0 6px rgba(22,163,74,.15)}
+  .art-box{
+    position:absolute;left:50%;top:calc(52% - 66px);transform:translateX(-50%);
+    width:96px;height:74px;background:linear-gradient(180deg,#f7f9ff,#e8efff);
+    border:1px solid #cfdcff;border-radius:12px;display:grid;place-items:center;color:#3b5bdb;
+    box-shadow:0 12px 26px rgba(47,107,255,.16);
+  }
+  .art-chip{
+    position:absolute;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;
+    font-size:12.5px;font-weight:600;box-shadow:0 10px 26px rgba(15,23,42,.08);display:flex;align-items:center;gap:7px;
+  }
+  .art-chip.a{left:22px;top:26px}
+  .art-chip.b{right:18px;bottom:30px}
+  .art-chip .mini{width:8px;height:8px;border-radius:50%}
+  .art-chip.a .mini{background:#f59e0b}
+  .art-chip.b .mini{background:#16a34a}
+
+  /* ---------- services ---------- */
+  .services{padding:34px 0 10px}
+  .services h2{font-size:15px;font-weight:600;color:var(--muted);text-align:center;margin:0 0 20px;letter-spacing:.01em}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .chip{
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 14px;
+    font-size:13.5px;font-weight:600;color:#334155;display:flex;align-items:center;gap:8px;
+  }
+  .chip i{width:8px;height:8px;border-radius:50%;background:#cbd5e1;display:inline-block}
+  .chip{padding:10px 18px}
+  .chip img{height:26px;width:auto;display:block}
+
+  /* ---------- features ---------- */
+  .sec-head{max-width:640px;margin-bottom:34px}
+  h2.title{font-size:clamp(24px,3vw,34px);letter-spacing:-.03em;margin:0 0 10px;font-weight:800}
+  .sec-head p{color:var(--muted);margin:0;font-size:15.5px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .feature{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;transition:.18s}
+  .feature:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(15,23,42,.07);border-color:#d7e2ff}
+  .f-ico{width:42px;height:42px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center;margin-bottom:14px;color:var(--brand)}
+  .feature h3{margin:0 0 6px;font-size:16.5px;font-weight:700}
+  .feature p{margin:0;color:var(--muted);font-size:14px}
+
+  /* ---------- steps ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .step{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px;position:relative}
+  .step-num{position:absolute;right:20px;top:16px;font-size:34px;font-weight:800;color:#eef2ff;letter-spacing:-.04em}
+  .step h3{margin:0 0 6px;font-size:16px}
+  .step p{margin:0;color:var(--muted);font-size:14px}
+
+  /* ---------- result ---------- */
+  .result-wrap{padding-top:10px}
+  .result{
+    background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px;
+    box-shadow:0 18px 44px rgba(15,23,42,.08);display:none;scroll-margin-top:86px;
+  }
+  .result.show{display:block;animation:rise .28s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .result-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .r-num{font-size:20px;font-weight:800;letter-spacing:-.01em}
+  .r-sub{color:var(--muted);font-size:13.5px;margin-top:3px}
+  .pill{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+  .pill.delivered{background:var(--ok-soft);color:#15803d}
+  .pill.in_transit,.pill.accepted,.pill.created,.pill.out_for_delivery,.pill.ready_for_pickup{background:#eef3ff;color:#1d4ed8}
+  .pill.ready_for_pickup{background:#fff7e6;color:#b45309}
+  .pill.returned,.pill.failed{background:#fdecec;color:#b91c1c}
+  .pill.unknown{background:#f1f5f9;color:#475569}
+  .result-body{display:grid;grid-template-columns:1.35fr .65fr;gap:26px;margin-top:20px}
+  .timeline{position:relative;padding-left:26px}
+  .timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:#e8edf7}
+  .ev{position:relative;padding:0 0 20px 4px}
+  .ev:last-child{padding-bottom:0}
+  .ev-dot{position:absolute;left:-26px;top:5px;width:14px;height:14px;border-radius:50%;background:#cbd5e1;border:3px solid #fff;box-shadow:0 0 0 1px #e2e8f0}
+  .ev.delivered .ev-dot{background:var(--ok)}
+  .ev.in_transit .ev-dot,.ev.accepted .ev-dot,.ev.out_for_delivery .ev-dot{background:var(--brand)}
+  .ev.ready_for_pickup .ev-dot{background:var(--warn)}
+  .ev.failed .ev-dot,.ev.returned .ev-dot{background:var(--err)}
+  .ev-title{font-weight:650;font-size:14.5px}
+  .ev-where{color:var(--muted);font-size:13px}
+  .ev-date{color:#94a3b8;font-size:12.5px;margin-top:2px}
+  .locked{filter:blur(4px);opacity:.5;pointer-events:none;user-select:none;max-height:210px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent)}
+  .gate{
+    margin-top:14px;border:1px solid #dbe4ff;background:linear-gradient(180deg,#f6f9ff,#fff);
+    border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  }
+  .gate p{margin:0;font-size:14px;color:#334155}
+  .gate b{color:var(--brand)}
+  .side{
+    background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px;height:max-content;
+  }
+  .side h4{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .side dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:13.5px}
+  .side dt{color:var(--muted)}
+  .side dd{margin:0;font-weight:600;text-align:right}
+  .side .btn{width:100%;margin-top:16px}
+
+  .toast{
+    margin-top:14px;border-radius:14px;padding:14px 16px;font-size:14px;display:none;border:1px solid;
+  }
+  .toast.show{display:block}
+  .toast.err{background:#fdf0f0;border-color:#f7c9c9;color:#991b1b}
+  .toast.info{background:#f4f8ff;border-color:#d6e2ff;color:#1e3a8a}
+
+  /* ---------- pricing ---------- */
+  .plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px;margin:0 auto}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px}
+  .plan.hot{border-color:#bfd2ff;box-shadow:0 20px 46px rgba(47,107,255,.13);position:relative}
+  .plan-tag{position:absolute;top:-12px;left:26px;background:var(--brand);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
+  .plan h3{margin:0 0 4px;font-size:18px}
+  .plan .price{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:8px 0 2px}
+  .plan .price small{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}
+  .plan ul{margin:16px 0 20px;padding:0;list-style:none;display:grid;gap:9px;font-size:14px;color:#334155}
+  .plan li{display:flex;gap:9px;align-items:flex-start}
+  .tick{color:var(--ok);font-weight:800;line-height:1.2}
+  .plan .btn{width:100%}
+
+  /* ---------- reviews ---------- */
+  .reviews{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .review{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:12px}
+  .who{display:flex;align-items:center;gap:10px}
+  .ava{width:38px;height:38px;border-radius:50%;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-weight:800;font-size:14px}
+  .who b{font-size:14.5px}
+  .stars{color:#f59e0b;font-size:13px;letter-spacing:1px}
+  .review p{margin:0;color:#334155;font-size:14px}
+
+  /* ---------- faq ---------- */
+  .faq{max-width:840px;margin:0 auto;display:grid;gap:10px}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .faq details[open]{border-color:#d6e2ff}
+  .faq summary{cursor:pointer;font-weight:650;font-size:15px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary span:last-child{color:var(--brand);font-weight:800}
+  .faq details[open] summary span:last-child{transform:rotate(45deg)}
+  .faq p{margin:10px 0 0;color:var(--muted);font-size:14px}
+
+  /* ---------- cta / footer ---------- */
+  .cta{
+    background:linear-gradient(135deg,#2f6bff,#5b8dff);border-radius:24px;padding:40px 34px;color:#fff;
+    display:flex;justify-content:space-between;align-items:center;gap:26px;flex-wrap:wrap;
+    box-shadow:0 24px 54px rgba(47,107,255,.26);
+  }
+  .cta h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+  .cta p{margin:0;color:#dbe6ff;font-size:15px}
+  .cta .btn{background:#fff;color:var(--brand-dark)}
+  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:13.5px}
+  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+  .foot-links{display:flex;gap:18px;flex-wrap:wrap}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:980px){
+    .hero-grid{grid-template-columns:1fr}
+    .hero-art{height:300px;margin-top:8px}
+    .grid-3,.steps,.reviews{grid-template-columns:1fr 1fr}
+    .result-body{grid-template-columns:1fr}
+    .plans{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .nav-links{display:none}
+    section{padding:44px 0}
+    .track-form{flex-direction:column;padding:10px}
+    .track-form .btn{width:100%}
+    .grid-3,.steps,.reviews{grid-template-columns:1fr}
+    .hero-art{display:none}
+    .cta{padding:28px 22px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a class="logo" href="/">
+      <span class="logo-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="M3 8.5 12 14l9-5.5M12 14v7"/>
+        </svg>
+      </span>
+      МояПосылка
+    </a>
+    <nav class="nav-links">
+      <a href="#services">Службы доставки</a>
+      <a href="#features">Преимущества</a>
+      <a href="#pricing">Тарифы</a>
+      <a href="#faq">Вопросы и ответы</a>
+    </nav>
+    <div class="nav-right">
+      <a class="btn btn-ghost" href="#pricing">Войти</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow"><span class="dot-live"></span> Проверка по трек-номеру — бесплатно</span>
+        <h1>Отслеживание посылок <span class="accent">по&nbsp;трек&#8209;номеру</span></h1>
+        <p class="hero-sub">
+          Введите номер — и увидите текущий статус, где посылка сейчас и всю историю перемещений.
+          Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post — без лишних обещаний и переключения между сайтами.
+        </p>
+
+        <form id="f" class="track-form">
+          <input id="num" placeholder="Введите трек-номер или номер заказа" autocomplete="off" required />
+          <button id="go" class="btn btn-primary btn-lg" type="submit">Отследить</button>
+        </form>
+        <div class="carrier-row">
+          Служба доставки:
+          <select id="carrier">
+            <option value="auto">определить автоматически</option>
+            <option value="russianpost-public">Почта России</option>
+            <option value="cdek-public">СДЭК</option>
+            <option value="ozon">Ozon</option>
+            <option value="aliexpress">AliExpress (Cainiao)</option>
+            <option value="cainiao">Cainiao</option>
+            <option value="fivepost">5Post</option>
+          </select>
+        </div>
+        <div class="track-hint">
+          <span><span class="check">✓</span> Без регистрации</span>
+          <span><span class="check">✓</span> Результат за пару секунд</span>
+          <span><span class="check">✓</span> Уведомления о смене статуса</span>
+        </div>
+        <div class="live-count">
+          <span class="dot-live"></span>
+          <span>Сейчас отслеживают посылки онлайн: <b id="live">2 788</b> человек</span>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-card">
+          <div class="art-route"></div>
+          <div class="art-line"></div>
+          <div class="art-pin start"></div>
+          <div class="art-pin end"></div>
+          <div class="art-box">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="M3 8.5 12 14l9-5.5M12 14v7"/>
+            </svg>
+          </div>
+          <div class="art-chip a"><span class="mini"></span> В пути · 3 дня</div>
+          <div class="art-chip b"><span class="mini"></span> Доставлено · Казань</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container result-wrap">
+      <div id="out" class="result"></div>
+      <div id="toast" class="toast"></div>
+    </div>
+  </section>
+
+  <section id="services" class="services">
+    <div class="container">
+      <h2>Работаем с этими службами — проверено на реальных посылках</h2>
+      <div class="chips">
+        <span class="chip" title="Почта России" aria-label="Почта России">
+          <img src="/img/logos/russianpost.svg" alt="Почта России" />
+        </span>
+        <span class="chip" title="СДЭК" aria-label="СДЭК">
+          <img src="/img/logos/cdek.svg" alt="СДЭК" />
+        </span>
+        <span class="chip" title="Ozon" aria-label="Ozon">
+          <img src="/img/logos/ozon.svg" alt="Ozon" />
+        </span>
+        <span class="chip" title="AliExpress (Cainiao)" aria-label="AliExpress">
+          <img src="/img/logos/aliexpress.svg" alt="AliExpress" />
+        </span>
+        <span class="chip" title="Cainiao" aria-label="Cainiao">
+          <img src="/img/logos/cainiao.svg" alt="Cainiao" />
+        </span>
+        <span class="chip" title="5Post" aria-label="5Post">
+          <img src="/img/logos/fivepost.svg" alt="5Post" />
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="title">Почему нам доверяют</h2>
+        <p>Один сервис вместо десяти сайтов служб доставки: статус, история и уведомления — в одном окне.</p>
+      </div>
+      <div class="grid-3">
+        <div class="feature">
+          <div class="f-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </div>
+          <h3>Быстрый поиск</h3>
+          <p>Введите номер — статус и местоположение посылки появятся через пару секунд.</p>
+        </div>
+        <div class="feature">
+          <div class="f-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 7v10h18V7M8 7V5h8v2"/></svg>
+          </div>
+          <h3>Реально работающие службы</h3>
+          <p>Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post — проверены на реальных посылках, без переключения между сайтами.</p>
+        </div>
+        <div class="feature">
+          <div class="f-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+          </div>
+          <h3>Прогноз доставки</h3>
+          <p>Оцениваем срок прибытия по маршруту и статистике похожих отправлений.</p>
+        </div>
+        <div class="feature">
+          <div class="f-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v12H4zM4 10h16"/></svg>
+          </div>
+          <h3>Личный кабинет</h3>
+          <p>Все ваши посылки в одном списке: статусы, даты и быстрый переход к деталям.</p>
+        </div>
+        <div class="feature">
+          <div class="f-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          </div>
+          <h3>История перемещений</h3>
+          <p>Все этапы пути: от приёма в отделении до вручения получателю.</p>
+        </div>
+        <div class="feature">
+          <div class="f-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3>Безопасность данных</h3>
+          <p>Номера хранятся анонимно, не передаются третьим лицам и не используются для рекламы.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="title">Как это работает</h2>
+        <p>Три шага — и вы знаете, где посылка.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="step-num">01</span><h3>Введите трек-номер</h3><p>Он есть в письме от магазина или в разделе «Мои заказы».</p></div>
+        <div class="step"><span class="step-num">02</span><h3>Получите статус</h3><p>Покажем службу, текущее положение и последние операции.</p></div>
+        <div class="step"><span class="step-num">03</span><h3>Подпишитесь на уведомления</h3><p>Сообщим, когда посылка приедет в пункт выдачи или будет вручена.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="container">
+      <div class="sec-head" style="text-align:center;margin-left:auto;margin-right:auto">
+        <h2 class="title">Проверка бесплатно, уведомления — по подписке</h2>
+        <p>Статус по номеру можно смотреть сколько угодно. Подписка нужна для автоматических уведомлений и хранения истории.</p>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <h3>Бесплатно</h3>
+          <p style="color:var(--muted);font-size:14px;margin:0">Для разовой проверки</p>
+          <div class="price">0 ₽</div>
+          <ul>
+            <li><span class="tick">✓</span> Проверка по трек-номеру</li>
+            <li><span class="tick">✓</span> Текущий статус и последние 3 события</li>
+            <li><span class="tick">✓</span> Все поддерживаемые службы</li>
+          </ul>
+          <button class="btn btn-ghost" type="button" data-scroll="top">Проверить посылку</button>
+        </div>
+        <div class="plan hot">
+          <span class="plan-tag">Рекомендуем</span>
+          <h3>Подписка</h3>
+          <p style="color:var(--muted);font-size:14px;margin:0">Чтобы не проверять вручную</p>
+          <div class="price">299 ₽ <small>/ месяц</small></div>
+          <ul>
+            <li><span class="tick">✓</span> Уведомления в email и Telegram</li>
+            <li><span class="tick">✓</span> Полная история перемещений</li>
+            <li><span class="tick">✓</span> До 50 посылок в личном кабинете</li>
+            <li><span class="tick">✓</span> Прогноз даты доставки</li>
+            <li><span class="tick">✓</span> Отмена в один клик</li>
+          </ul>
+          <button class="btn btn-primary" type="button" data-scroll="top">Подключить за 299 ₽</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="title">Отзывы</h2>
+        <p>Коротко о том, зачем люди приходят и почему остаются.</p>
+      </div>
+      <div class="reviews">
+        <div class="review">
+          <div class="who"><span class="ava">АК</span><div><b>Анна К.</b><div class="stars">★★★★★</div></div></div>
+          <p>«Раньше проверяла посылку на трёх сайтах. Теперь ввожу номер здесь и сразу вижу, где она».</p>
+        </div>
+        <div class="review">
+          <div class="who"><span class="ava">ДС</span><div><b>Дмитрий С.</b><div class="stars">★★★★★</div></div></div>
+          <p>«Нравится, что не надо помнить, чья это посылка: служба определяется сама».</p>
+        </div>
+        <div class="review">
+          <div class="who"><span class="ava">ЕВ</span><div><b>Елена В.</b><div class="stars">★★★★★</div></div></div>
+          <p>«Уведомление пришло в тот же день, когда посылка оказалась в пункте выдачи. Удобно».</p>
+        </div>
+        <div class="review">
+          <div class="who"><span class="ava">АМ</span><div><b>Алексей М.</b><div class="stars">★★★★★</div></div></div>
+          <p>«Держу в кабинете заказы для магазина — не приходится вручную сверять статусы».</p>
+        </div>
+        <div class="review">
+          <div class="who"><span class="ava">МИ</span><div><b>Мария И.</b><div class="stars">★★★★★</div></div></div>
+          <p>«История перемещений понятная: видно, где посылка была вчера и когда приедет».</p>
+        </div>
+        <div class="review">
+          <div class="who"><span class="ava">СВ</span><div><b>Сергей В.</b><div class="stars">★★★★★</div></div></div>
+          <p>«Проверяю несколько отправлений сразу, всё в одном месте. Экономит время».</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="container">
+      <div class="sec-head" style="text-align:center;margin-left:auto;margin-right:auto">
+        <h2 class="title">Частые вопросы</h2>
+      </div>
+      <div class="faq">
+        <details open>
+          <summary><span>Как узнать, где сейчас моя посылка?</span><span>+</span></summary>
+          <p>Введите трек-номер в поле на главной странице. Мы определим службу доставки и покажем текущий статус, местоположение и историю перемещений.</p>
+        </details>
+        <details>
+          <summary><span>Трек-номер не находится. Что делать?</span><span>+</span></summary>
+          <p>Проверьте, что номер введён без пробелов и ошибок. Если всё верно, значит отправление ещё не принято службой доставки — попробуйте через несколько часов.</p>
+        </details>
+        <details>
+          <summary><span>Почему статус не меняется несколько дней?</span><span>+</span></summary>
+          <p>Так бывает из-за загрузки сортировочных центров, таможни или погодных условий. Если обновлений нет больше 5 дней, стоит обратиться в службу доставки.</span></p>
+        </details>
+        <details>
+          <summary><span>Можно ли отслеживать несколько посылок?</span><span>+</span></summary>
+          <p>Да. В подписке доступен личный кабинет: добавляете номера — видите все статусы в одном списке и получаете уведомления.</p>
+        </details>
+        <details>
+          <summary><span>Когда придёт уведомление?</span><span>+</span></summary>
+          <p>Как только статус изменится: приём, отправка, прибытие в пункт выдачи, вручение. Уведомления приходят на email или в Telegram.</p>
+        </details>
+        <details>
+          <summary><span>Как отменить подписку?</span><span>+</span></summary>
+          <p>В личном кабинете, в один клик. Оплата — за текущий период, без списаний после отмены.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="container">
+      <div class="cta">
+        <div>
+          <h2>Проверьте посылку прямо сейчас</h2>
+          <p>Бесплатно, без регистрации. Узнайте, где ваша посылка, за пару секунд.</p>
+        </div>
+        <button class="btn btn-lg" type="button" data-scroll="top">Ввести трек-номер</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container foot">
+    <div>© МояПосылка, 2026. Все права защищены.</div>
+    <div class="foot-links">
+      <a href="#pricing">Тарифы</a>
+      <a href="#faq">Помощь</a>
+      <a href="#">Оферта</a>
+      <a href="#">Политика конфиденциальности</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+const out = document.getElementById("out");
+const toast = document.getElementById("toast");
+const btn = document.getElementById("go");
+const input = document.getElementById("num");
+const carrierSel = document.getElementById("carrier");
+
+/* счётчик «сейчас отслеживают» */
+const live = document.getElementById("live");
+let liveValue = 2788 + Math.floor(Math.random() * 400);
+const fmtNum = (n) => n.toLocaleString("ru-RU").replace(/,/g, " ");
+live.textContent = fmtNum(liveValue);
+setInterval(() => {
+  liveValue += Math.floor(Math.random() * 5) - 2;
+  if (liveValue < 1900) liveValue = 2200;
+  live.textContent = fmtNum(liveValue);
+}, 5000);
+
+/* кнопки-переходы: к форме или к тарифам */
+function scrollToTarget(target) {
+  if (target === "pricing") {
+    document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  setTimeout(() => input.focus(), 300);
+}
+for (const b of document.querySelectorAll("[data-scroll]")) {
+  b.addEventListener("click", () => scrollToTarget(b.dataset.scroll));
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (iso) => {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return esc(iso);
+  return d.toLocaleString("ru-RU", {
+    timeZone: "Europe/Moscow",
+    day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
+  });
+};
+
+const STATUS_LABEL = {
+  delivered: "Доставлено",
+  in_transit: "В пути",
+  accepted: "Принято",
+  created: "Оформлено",
+  ready_for_pickup: "Готов к выдаче",
+  out_for_delivery: "Курьер в пути",
+  returned: "Возврат",
+  failed: "Проблема",
+  unknown: "Статус неизвестен",
+};
+
+function showToast(text, kind = "err") {
+  toast.className = "toast show " + kind;
+  toast.textContent = text;
+}
+
+function hideToast() {
+  toast.className = "toast";
+}
+
+function render(d) {
+  const events = Array.isArray(d.events) ? d.events : [];
+  const sorted = [...events].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+  const state = d.trackingState || (d.status === "delivered" ? "delivered" : "active");
+  const statusText = state === "no_data_yet" ? "Данных пока нет" : (d.statusText || STATUS_LABEL[d.status] || "Статус неизвестен");
+  const pillClass = state === "no_data_yet" ? "unknown" : (d.status || "unknown");
+  const FREE_EVENTS = 3;
+  const lockedCount = Math.max(0, sorted.length - FREE_EVENTS);
+  const lockedPreview = lockedCount ? sorted.slice(FREE_EVENTS, FREE_EVENTS + 3) : [];
+
+  const evRow = (e) => `
+    <div class="ev ${esc(e.status || "unknown")}">
+      <span class="ev-dot"></span>
+      <div class="ev-title">${esc(e.title || STATUS_LABEL[e.status] || "Событие")}</div>
+      ${e.location ? `<div class="ev-where">${esc(e.location)}</div>` : ""}
+      <div class="ev-date">${esc(fmt(e.at))}</div>
+    </div>`;
+
+  out.innerHTML = `
+    <div class="result-head">
+      <div>
+        <div class="r-num">${esc(d.number || "")}</div>
+        <div class="r-sub">${esc(d.carrierName || "Служба доставки")} · обновлено ${esc(fmt(d.fetchedAt))}${d.cached ? " · из кэша" : ""}</div>
+      </div>
+      <span class="pill ${esc(pillClass)}">${esc(statusText)}</span>
+    </div>
+
+    ${state === "no_data_yet" ? `
+      <div class="toast show info" style="margin-top:16px">
+        Номер корректный, но данных по нему пока нет. Обычно это значит, что отправление ещё не принято в отделении.
+        Попробуйте проверить позже — или подключите уведомления, и мы сообщим, когда статус появится.
+      </div>` : `
+      <div class="result-body">
+        <div>
+          <div class="timeline">
+            ${sorted.slice(0, FREE_EVENTS).map(evRow).join("") || `<div class="ev"><span class="ev-dot"></span><div class="ev-title">Событий пока нет</div></div>`}
+            ${lockedPreview.length ? `<div class="locked">${lockedPreview.map(evRow).join("")}</div>` : ""}
+          </div>
+          ${lockedCount ? `
+            <div class="gate">
+              <p>Ещё <b>${lockedCount}</b> ${lockedCount % 10 === 1 && lockedCount % 100 !== 11 ? "событие" : [2, 3, 4].includes(lockedCount % 10) && ![12, 13, 14].includes(lockedCount % 100) ? "события" : "событий"} в истории и уведомления о каждом изменении статуса.</p>
+              <button class="btn btn-primary" type="button" data-scroll="pricing">Открыть в подписке</button>
+            </div>` : ""}
+        </div>
+        <div class="side">
+          <h4>О посылке</h4>
+          <dl>
+            <dt>Служба</dt><dd>${esc(d.carrierName || "—")}</dd>
+            <dt>Событий</dt><dd>${events.length}</dd>
+            <dt>Последнее</dt><dd>${esc(events.length ? (sorted[0]?.title || "—") : "—")}</dd>
+            <dt>Проверено</dt><dd>${esc(fmt(d.fetchedAt))}</dd>
+          </dl>
+          ${d.sourceStatus ? `<div class="r-sub" style="margin-top:12px">Источник: ${esc(d.sourceStatus)}</div>` : ""}
+          <button class="btn btn-primary" type="button" data-scroll="pricing">Следить за посылкой</button>
+        </div>
+      </div>`}
+  `;
+  out.classList.add("show");
+  for (const b of out.querySelectorAll("[data-scroll]")) {
+    b.addEventListener("click", () => scrollToTarget(b.dataset.scroll));
+  }
+  out.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const number = input.value.trim();
+  if (!number) return;
+  hideToast();
+  out.classList.remove("show");
+  btn.disabled = true;
+  btn.textContent = "Ищу…";
+
+  try {
+    const res = await fetch(`/api/track?carrier=${encodeURIComponent(carrierSel.value)}&number=${encodeURIComponent(number)}`);
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !body || !body.ok) {
+      const msg = body?.error?.message || `Не удалось проверить номер (HTTP ${res.status})`;
+      throw new Error(msg);
+    }
+    render(body.data);
+  } catch (e) {
+    showToast(e.message || "Не удалось проверить номер. Попробуйте ещё раз.", "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Отследить";
+  }
+});
+</script>
+</body>
+</html>

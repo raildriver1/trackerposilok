@@ -1,0 +1,16 @@
+{
+  "name": "ru-tracking-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Единый сервис отслеживания отправлений: СДЭК, Почта России, Boxberry, Ozon, Wildberries, Яндекс Маркет",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "install:browser": "npm install --no-save playwright && npx playwright install chromium"
+  }
+}
