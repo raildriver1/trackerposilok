@@ -12,6 +12,11 @@ const RULES = [
   { id: "ozon", re: /^CX[\w-]+RU$/i },
   { id: "ozon", re: /^\d{6,10}-\d{4}$/ },
 
+  // Ozon: номер отправления (posting) с разделителями:
+  // 13 цифр — 41450876-0307-2, 15 цифр — 1234567890-1234-5
+  { id: "ozon", re: /^\d{8}-\d{4}-\d$/ },
+  { id: "ozon", re: /^\d{10}-\d{4}-\d$/ },
+
   // Wildberries
   { id: "wildberries", re: /^WB[\w-]+$/i },
 
