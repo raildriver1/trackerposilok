@@ -21,6 +21,7 @@ async function newPage(pw) {
   const browser = await pw.chromium.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-blink-features=AutomationControlled"],
+    proxy: config.browserProxy ? { server: config.browserProxy } : undefined,
   });
   const context = await browser.newContext({
     locale: "ru-RU",
@@ -88,6 +89,7 @@ async function launchSession(pw, origin) {
   const browser = await pw.chromium.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-blink-features=AutomationControlled"],
+    proxy: config.browserProxy ? { server: config.browserProxy } : undefined,
   });
   const context = await browser.newContext({
     locale: "ru-RU",

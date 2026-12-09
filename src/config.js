@@ -24,6 +24,12 @@ export const config = {
   rateLimitPerMin: num(process.env.RATE_LIMIT_PER_MIN, 120),
   userAgent: str(process.env.USER_AGENT, "TrackingService/1.0"),
 
+  // SOCKS/HTTP-прокси для браузерных адаптеров (Ozon/5Post).
+  // Ozon отдаёт антибот-403 IP-адресам дата-центров (Германия), поэтому
+  // реальный трекинг работает только через российский residential-прокси.
+  // Формат: socks5://user:pass@host:port  или  http://host:port
+  browserProxy: str(process.env.BROWSER_PROXY),
+
   cdek: {
     clientId: str(process.env.CDEK_CLIENT_ID),
     clientSecret: str(process.env.CDEK_CLIENT_SECRET),

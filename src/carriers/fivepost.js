@@ -1,3 +1,4 @@
+import { config } from "../config.js";
 import { finalize } from "../lib/normalize.js";
 import { browserUnavailable, captchaRequired, invalidNumber, notFound, upstream } from "../lib/errors.js";
 
@@ -217,6 +218,7 @@ async function launch() {
   const browser = await pw.chromium.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-blink-features=AutomationControlled"],
+    proxy: config.browserProxy ? { server: config.browserProxy } : undefined,
   });
   const context = await browser.newContext({
     locale: "ru-RU",
@@ -225,12 +227,26 @@ async function launch() {
     userAgent: BROWSER_UA,
     extraHTTPHeaders: { "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.8" },
   });
+
+  // Фронт fivepost.ru отдаётся не из всех сетей (гео-фильтр/дата-центры часто
+  // режут его), но сам поиск идёт на api-omni.x5.ru и reCAPTCHA грузится с
+  // google.com — они доступны. Поэтому открываем локальную страницу-заглушку
+  // именно на origin https://fivepost.ru: reCAPTCHA инициализируется с
+  // правильным доменом, а запрос уходит в реальный API 5Post.
+  const stubHtml =
+    `<!doctype html><html><head><meta charset="utf-8"><title>5Post</title>` +
+    `<script src="https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}"></script>` +
+    `</head><body></body></html>`;
+  await context.route("https://fivepost.ru/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: stubHtml }),
+  );
+
   const page = await context.newPage();
 
   await page.goto(ORIGIN, { waitUntil: "domcontentloaded", timeout: 45000 }).catch(() => {});
   // ждём, пока reCAPTCHA загрузится и будет готова выдавать токены
   await page
-    .waitForFunction(() => window.grecaptcha && typeof window.grecaptcha.execute === "function", { timeout: 15000 })
+    .waitForFunction(() => window.grecaptcha && typeof window.grecaptcha.execute === "function", { timeout: 20000 })
     .catch(() => {});
   await page.waitForTimeout(800);
 
@@ -264,35 +280,37 @@ async function queryOnce(number) {
     isEqualClientOrderId: true,
   };
 
-  const res = await page.evaluate(
-    async ({ endpoint, siteKey, action, body }) => {
-      let token = "";
-      try {
-        token = await new Promise((resolve, reject) => {
-          const g = window.grecaptcha;
-          if (!g || !g.execute) return reject(new Error("grecaptcha недоступна"));
-          const p = g.execute(siteKey, { action });
-          if (p && typeof p.then === "function") p.then(resolve).catch(reject);
-          else resolve(p);
-        });
-      } catch (e) {
-        return { status: 0, text: String(e), gotToken: false };
-      }
-      if (!token) return { status: 0, text: "recaptcha token empty", gotToken: false };
+  const res = await page
+    .evaluate(
+      async ({ endpoint, siteKey, action, body }) => {
+        let token = "";
+        try {
+          token = await new Promise((resolve, reject) => {
+            const g = window.grecaptcha;
+            if (!g || !g.execute) return reject(new Error("grecaptcha недоступна"));
+            const p = g.execute(siteKey, { action });
+            if (p && typeof p.then === "function") p.then(resolve).catch(reject);
+            else resolve(p);
+          });
+        } catch (e) {
+          return { status: 0, text: String(e), gotToken: false };
+        }
+        if (!token) return { status: 0, text: "recaptcha token empty", gotToken: false };
 
-      try {
-        const r = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "*/*" },
-          body: JSON.stringify({ ...body, "g-recaptcha-response": token }),
-        });
-        return { status: r.status, text: await r.text(), gotToken: true };
-      } catch (e) {
-        return { status: 0, text: String(e), gotToken: true };
-      }
-    },
-    { endpoint: ENDPOINT, siteKey: RECAPTCHA_SITE_KEY, action: RECAPTCHA_ACTION, body },
-  );
+        try {
+          const r = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "*/*" },
+            body: JSON.stringify({ ...body, "g-recaptcha-response": token }),
+          });
+          return { status: r.status, text: await r.text(), gotToken: true };
+        } catch (e) {
+          return { status: 0, text: String(e), gotToken: true };
+        }
+      },
+      { endpoint: ENDPOINT, siteKey: RECAPTCHA_SITE_KEY, action: RECAPTCHA_ACTION, body },
+    )
+    .catch((e) => ({ status: 0, text: String(e?.message || e), gotToken: false }));
 
   return res;
 }
