@@ -28,6 +28,21 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, "..", "public");
 const cache = new TtlCache(config.cacheTtlSec * 1000);
 
+// --- реквизиты для юридических страниц (задаются переменными окружения) ---
+const LEGAL_TOKENS = {
+  "{{ФИО}}": process.env.LEGAL_FIO || "Укажите ФИО",
+  "{{ИНН}}": process.env.LEGAL_INN || "Укажите ИНН",
+  "{{EMAIL}}": process.env.LEGAL_EMAIL || "support@xn----gtbcnlbesfjqhefv9jm.online",
+  "{{ТЕЛЕФОН}}": process.env.LEGAL_PHONE || "Укажите телефон",
+};
+function renderHtml(buf) {
+  let html = buf.toString("utf8");
+  for (const [token, value] of Object.entries(LEGAL_TOKENS)) {
+    html = html.split(token).join(value);
+  }
+  return html;
+}
+
 // --- простой rate limit по IP ---
 const buckets = new Map();
 function rateLimited(ip) {
@@ -225,9 +240,26 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const file = path.join(PUBLIC_DIR, "index.html");
       if (existsSync(file)) {
-        const html = readFileSync(file);
+        const html = renderHtml(readFileSync(file));
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Access-Control-Allow-Origin": "*" });
         return res.end(html);
+      }
+    }
+
+    // --- статические страницы и CSS в корне (оферта, политика, реквизиты) ---
+    if (/^\/[A-Za-z0-9._-]+\.(html|css)$/.test(url.pathname)) {
+      const rel = decodeURIComponent(url.pathname).replace(/^[/\\]+/, "");
+      const file = path.resolve(PUBLIC_DIR, rel);
+      const inside = file.startsWith(PUBLIC_DIR + path.sep);
+      if (inside && existsSync(file)) {
+        const ext = path.extname(file).toLowerCase();
+        const body = ext === ".css" ? readFileSync(file) : renderHtml(readFileSync(file));
+        res.writeHead(200, {
+          "Content-Type": ext === ".css" ? "text/css; charset=utf-8" : "text/html; charset=utf-8",
+          "Cache-Control": ext === ".css" ? "public, max-age=86400" : "no-cache",
+          "Access-Control-Allow-Origin": "*",
+        });
+        return res.end(body);
       }
     }
 

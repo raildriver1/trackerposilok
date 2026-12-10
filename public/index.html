@@ -28,13 +28,15 @@
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{
-    margin:0;background:var(--bg);color:var(--ink);
+    margin:0;background:#fff;color:var(--ink);
     font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
     -webkit-font-smoothing:antialiased;line-height:1.5;
   }
   a{color:inherit;text-decoration:none}
   .container{width:min(1120px,92vw);margin:0 auto}
   section{padding:64px 0}
+  section.band{background:#f1f5fb;border-radius:32px;margin:24px auto;width:min(1200px,96vw)}
+  .accent{color:var(--brand)}
 
   /* ---------- header ---------- */
   header{
@@ -64,7 +66,7 @@
   .btn-lg{padding:15px 24px;font-size:16px;border-radius:14px}
 
   /* ---------- hero ---------- */
-  .hero{position:relative;overflow:hidden;padding:54px 0 58px}
+  .hero{position:relative;overflow:hidden;padding:60px 0 66px;background:linear-gradient(180deg,#f1f5fb,#f7f9fd);border-radius:0 0 34px 34px}
   .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none}
   .hero::before{width:520px;height:520px;background:#dbe7ff;top:-190px;left:-120px}
   .hero::after{width:420px;height:420px;background:#e8f7f1;bottom:-230px;right:-90px}
@@ -106,21 +108,21 @@
   }
 
   /* ---------- services ---------- */
-  .services{padding:34px 0 10px}
-  .services h2{font-size:15px;font-weight:600;color:var(--muted);text-align:center;margin:0 0 20px;letter-spacing:.01em}
-  .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .services{padding:46px 0 14px}
+  .services h2{font-size:clamp(20px,2.4vw,27px);font-weight:800;letter-spacing:-.02em;text-align:center;margin:0 0 26px;color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
   .chip{
-    background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 14px;
-    font-size:13.5px;font-weight:600;color:#334155;display:flex;align-items:center;gap:8px;
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 26px;
+    display:flex;align-items:center;justify-content:center;min-width:132px;height:74px;
+    box-shadow:0 10px 26px rgba(15,23,42,.05);
   }
-  .chip i{width:8px;height:8px;border-radius:50%;background:#cbd5e1;display:inline-block}
-  .chip{padding:13px 22px}
-  .chip img{height:36px;width:auto;display:block}
+  .chip img{height:38px;width:auto;display:block}
 
   /* ---------- features ---------- */
-  .sec-head{max-width:640px;margin-bottom:34px}
-  h2.title{font-size:clamp(24px,3vw,34px);letter-spacing:-.03em;margin:0 0 10px;font-weight:800}
-  .sec-head p{color:var(--muted);margin:0;font-size:15.5px}
+  .sec-head{max-width:680px;margin-bottom:36px}
+  .sec-head.center{margin-left:auto;margin-right:auto;text-align:center}
+  h2.title{font-size:clamp(26px,3.4vw,38px);line-height:1.12;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+  .sec-head p{color:var(--muted);margin:0;font-size:16px}
   .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .feature{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;transition:.18s}
   .feature:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(15,23,42,.07);border-color:#d7e2ff}
@@ -200,6 +202,11 @@
   .plan li{display:flex;gap:9px;align-items:flex-start}
   .tick{color:var(--ok);font-weight:800;line-height:1.2}
   .plan .btn{width:100%}
+  .pay-info{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+  .pay-item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+  .pay-item h4{margin:0 0 8px;font-size:15.5px}
+  .pay-item p{margin:0;color:var(--muted);font-size:13.8px;line-height:1.55}
+  .pay-item a{color:var(--brand)}
 
   /* ---------- reviews ---------- */
   .reviews{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -229,9 +236,15 @@
   .cta h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
   .cta p{margin:0;color:#dbe6ff;font-size:15px}
   .cta .btn{background:#fff;color:var(--brand-dark)}
-  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:13.5px}
-  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
-  .foot-links{display:flex;gap:18px;flex-wrap:wrap}
+  footer{border-top:1px solid var(--line);padding:34px 0 40px;color:var(--muted);font-size:13.5px}
+  .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .foot-brand .logo{font-size:17px}
+  .foot-req{margin:12px 0 0;line-height:1.7;font-size:13px}
+  .foot-req a{color:var(--brand)}
+  .foot-links{display:flex;gap:18px;flex-wrap:wrap;max-width:520px}
+  .foot-links a:hover{color:var(--brand)}
+  .foot-bottom{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px}
+  .ph{color:inherit;font-weight:inherit}
 
   /* ---------- responsive ---------- */
   @media (max-width:980px){
@@ -240,6 +253,7 @@
     .grid-3,.steps,.reviews{grid-template-columns:1fr 1fr}
     .result-body{grid-template-columns:1fr}
     .plans{grid-template-columns:1fr}
+    .pay-info{grid-template-columns:1fr}
   }
   @media (max-width:720px){
     .nav-links{display:none}
@@ -327,7 +341,7 @@
 
   <section id="services" class="services">
     <div class="container">
-      <h2>Работаем с этими службами — проверено на реальных посылках</h2>
+      <h2>Работаем с этими службами — <span class="accent">проверено на реальных посылках</span></h2>
       <div class="chips">
         <span class="chip" title="Почта России" aria-label="Почта России">
           <img src="/img/logos/russianpost.svg" alt="Почта России" />
@@ -351,10 +365,10 @@
     </div>
   </section>
 
-  <section id="features">
+  <section id="features" class="band">
     <div class="container">
-      <div class="sec-head">
-        <h2 class="title">Почему нам доверяют</h2>
+      <div class="sec-head center">
+        <h2 class="title">Почему нам <span class="accent">доверяют</span></h2>
         <p>Один сервис вместо десяти сайтов служб доставки: статус, история и уведомления — в одном окне.</p>
       </div>
       <div class="grid-3">
@@ -406,8 +420,8 @@
 
   <section>
     <div class="container">
-      <div class="sec-head">
-        <h2 class="title">Как это работает</h2>
+      <div class="sec-head center">
+        <h2 class="title">Как это <span class="accent">работает</span></h2>
         <p>Три шага — и вы знаете, где посылка.</p>
       </div>
       <div class="steps">
@@ -418,10 +432,10 @@
     </div>
   </section>
 
-  <section id="pricing">
+  <section id="pricing" class="band">
     <div class="container">
-      <div class="sec-head" style="text-align:center;margin-left:auto;margin-right:auto">
-        <h2 class="title">Проверка бесплатно, уведомления — по подписке</h2>
+      <div class="sec-head center">
+        <h2 class="title">Проверка бесплатно, уведомления — <span class="accent">по подписке</span></h2>
         <p>Статус по номеру можно смотреть сколько угодно. Подписка нужна для автоматических уведомлений и хранения истории.</p>
       </div>
       <div class="plans">
@@ -451,12 +465,31 @@
           <button class="btn btn-primary" type="button" data-scroll="top">Подключить за 299 ₽</button>
         </div>
       </div>
+
+      <div class="pay-info">
+        <div class="pay-item">
+          <h4>Что вы получаете</h4>
+          <p>Доступ к платным функциям сервиса: автоматические уведомления о смене статуса посылки на email и в Telegram, полная история перемещений, хранение до 50 посылок и прогноз даты доставки. Услуга цифровая, доставка не требуется.</p>
+        </div>
+        <div class="pay-item">
+          <h4>Как получить доступ</h4>
+          <p>Сразу после оплаты доступ открывается в личном кабинете на этом сайте: уведомления начинают приходить по указанным вами каналам. Ничего скачивать и ждать не нужно.</p>
+        </div>
+        <div class="pay-item">
+          <h4>Оплата и чек</h4>
+          <p>Оплата банковской картой через ЮKassa. Чек об оплате приходит на вашу электронную почту. Данные карты вводятся на защищённой странице платёжного сервиса и нам не передаются.</p>
+        </div>
+        <div class="pay-item">
+          <h4>Отмена и возврат</h4>
+          <p>Подписку можно отменить в один клик — списаний после отмены не будет. Если платные функции не были предоставлены, вернём деньги: напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>.</p>
+        </div>
+      </div>
     </div>
   </section>
 
   <section>
     <div class="container">
-      <div class="sec-head">
+      <div class="sec-head center">
         <h2 class="title">Отзывы</h2>
         <p>Коротко о том, зачем люди приходят и почему остаются.</p>
       </div>
@@ -489,10 +522,10 @@
     </div>
   </section>
 
-  <section id="faq">
+  <section id="faq" class="band">
     <div class="container">
-      <div class="sec-head" style="text-align:center;margin-left:auto;margin-right:auto">
-        <h2 class="title">Частые вопросы</h2>
+      <div class="sec-head center">
+        <h2 class="title">Частые <span class="accent">вопросы</span></h2>
       </div>
       <div class="faq">
         <details open>
@@ -537,13 +570,26 @@
 </main>
 
 <footer>
-  <div class="container foot">
-    <div>© МояПосылка, 2026. Все права защищены.</div>
-    <div class="foot-links">
-      <a href="#pricing">Тарифы</a>
-      <a href="#faq">Помощь</a>
-      <a href="#">Оферта</a>
-      <a href="#">Политика конфиденциальности</a>
+  <div class="container">
+    <div class="foot">
+      <div class="foot-brand">
+        <a class="logo" href="/"><span class="logo-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="M3 8.5 12 14l9-5.5M12 14v7"/></svg>
+        </span>МояПосылка</a>
+        <p class="foot-req">Самозанятый <span class="ph">{{ФИО}}</span> · ИНН <span class="ph">{{ИНН}}</span><br>
+          <a href="mailto:{{EMAIL}}">{{EMAIL}}</a> · <span class="ph">{{ТЕЛЕФОН}}</span></p>
+      </div>
+      <div class="foot-links">
+        <a href="#pricing">Тарифы</a>
+        <a href="#faq">Помощь</a>
+        <a href="/oferta.html">Оферта</a>
+        <a href="/privacy.html">Политика конфиденциальности</a>
+        <a href="/requisites.html">Реквизиты</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© МояПосылка, 2026. Все права защищены.</span>
+      <span>Оплата принимается через ЮKassa</span>
     </div>
   </div>
 </footer>
