@@ -23,16 +23,19 @@ const { config } = await import("./config.js");
 const { listCarriers, resolveTarget, getCarrier } = await import("./carriers/index.js");
 const { TtlCache } = await import("./lib/cache.js");
 const { AppError } = await import("./lib/errors.js");
+const { getStore } = await import("./lib/store.js");
+const { handleAppRoutes, handleYookassaWebhook } = await import("./account/routes.js");
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, "..", "public");
 const cache = new TtlCache(config.cacheTtlSec * 1000);
+const store = getStore(config.dataDir);
 
 // --- реквизиты для юридических страниц (задаются переменными окружения) ---
 const LEGAL_TOKENS = {
-  "{{ФИО}}": process.env.LEGAL_FIO || "Укажите ФИО",
-  "{{ИНН}}": process.env.LEGAL_INN || "Укажите ИНН",
-  "{{EMAIL}}": process.env.LEGAL_EMAIL || "support@xn----gtbcnlbesfjqhefv9jm.online",
+  "{{ФИО}}": config.legal.fio,
+  "{{ИНН}}": config.legal.inn,
+  "{{EMAIL}}": config.legal.email,
 };
 function renderHtml(buf) {
   let html = buf.toString("utf8");
@@ -74,6 +77,30 @@ function send(res, status, payload, extraHeaders = {}) {
 
 function sendJson(res, status, payload) {
   send(res, status, payload);
+}
+
+async function readBody(req, limit = 64 * 1024) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new AppError("payload_too_large", "Слишком большой запрос", 413);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function readForm(req) {
+  const body = await readBody(req, 32 * 1024);
+  const params = new URLSearchParams(body);
+  const out = {};
+  for (const [k, v] of params) out[k] = v;
+  return out;
+}
+
+async function readJson(req) {
+  const body = await readBody(req, 64 * 1024);
+  return body ? JSON.parse(body) : {};
 }
 
 function errorPayload(e) {
@@ -155,6 +182,22 @@ const server = http.createServer(async (req, res) => {
       return send(res, 204, "");
     }
 
+    // --- вебхук ЮKassa (POST JSON, без cookie и CSRF) ---
+    if ((url.pathname === "/pay/webhook" || url.pathname === "/api/yookassa/webhook") && req.method === "POST") {
+      return await handleYookassaWebhook({ req, res, store, readJson });
+    }
+
+    // --- аккаунт, кабинет, оплата (HTML-формы) ---
+    const appHandled = await handleAppRoutes({
+      req,
+      res,
+      url,
+      store,
+      readForm,
+      ip,
+    });
+    if (appHandled !== false) return;
+
     if (req.method !== "GET" && req.method !== "HEAD") {
       return sendJson(res, 405, {
         ok: false,
@@ -165,7 +208,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/healthz") {
       return sendJson(res, 200, {
         ok: true,
-        data: { status: "ok", uptimeSec: Math.round(process.uptime()), version: "1.0.0" },
+        data: { status: "ok", uptimeSec: Math.round(process.uptime()), version: "1.1.0" },
       });
     }
 
@@ -287,9 +330,20 @@ server.listen(config.port, config.host, () => {
   console.log(`Перевозчики: ${listCarriers().map((c) => `${c.id}${c.configured ? "" : " (не настроен)"}`).join(", ")}`);
 });
 
+if (config.watcherEnabled) {
+  const { startWatcher } = await import("./account/watcher.js");
+  startWatcher();
+  console.log("[watcher] опрос посылок запущен");
+}
+
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, async () => {
     console.log(`\n${sig}: завершаюсь`);
+    try {
+      store.close();
+    } catch {
+      // ignore
+    }
     try {
       const { closeBrowserSession } = await import("./carriers/browser.js");
       await closeBrowserSession();

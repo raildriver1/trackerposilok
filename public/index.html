@@ -203,6 +203,7 @@
   /* в тёмной теме карточка на тёмной поверхности, логотипы того же размера — только подсаживаем яркость */
   html[data-theme="dark"] .chip{box-shadow:none;background:rgba(255,255,255,.05)}
   html[data-theme="dark"] .chip img{filter:brightness(1.35) saturate(1.05)}
+  .chips-note{max-width:720px;margin:18px auto 0;text-align:center;color:var(--muted);font-size:12.8px;line-height:1.55}
 
   /* ---------- features ---------- */
   .sec-head{max-width:680px;margin-bottom:36px}
@@ -331,6 +332,7 @@
   .foot-links{display:flex;gap:18px;flex-wrap:wrap;max-width:520px}
   .foot-links a:hover{color:var(--brand)}
   .foot-bottom{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px}
+  .foot-note{margin:14px 0 0;color:var(--muted);font-size:11.5px;line-height:1.6;max-width:920px}
   .ph{color:inherit;font-weight:inherit}
 
   /* ---------- responsive ---------- */
@@ -376,6 +378,7 @@
         <svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
         <svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.4 12H2.2M21.8 12h-2.2M6.1 6.1 4.5 4.5M19.5 19.5l-1.6-1.6M17.9 6.1l1.6-1.6M4.5 19.5l1.6-1.6"/></svg>
       </button>
+      <a class="btn btn-ghost" href="/app">Кабинет</a>
       <a class="btn btn-ghost" href="#pricing">Тарифы</a>
     </div>
   </div>
@@ -453,6 +456,7 @@
           <img src="/img/logos/fivepost.svg" alt="5Post" />
         </span>
       </div>
+      <p class="chips-note">Ozon ограничил внешним сервисам доступ к статусам заказов: часть из них открывается, часть видна только на самом сайте Ozon. Если по номеру Ozon данных нет, мы честно сообщим об этом и предложим открыть заказ на ozon.ru — без выдуманных статусов.</p>
     </div>
   </section>
 
@@ -481,8 +485,8 @@
           <div class="f-ico">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
           </div>
-          <h3>Прогноз доставки</h3>
-          <p>Оцениваем срок прибытия по маршруту и статистике похожих отправлений.</p>
+          <h3>Уведомления на почту</h3>
+          <p>Пришлём письмо, когда статус изменится: приём, отправка, прибытие в пункт выдачи, вручение.</p>
         </div>
         <div class="feature">
           <div class="f-ico">
@@ -538,6 +542,7 @@
             <li><span class="tick">✓</span> Проверка по трек-номеру</li>
             <li><span class="tick">✓</span> Текущий статус и последние 3 события</li>
             <li><span class="tick">✓</span> Все поддерживаемые службы</li>
+            <li><span class="tick">✓</span> До 3 посылок в личном кабинете</li>
           </ul>
           <button class="btn btn-ghost" type="button" data-scroll="top">Проверить посылку</button>
         </div>
@@ -547,32 +552,31 @@
           <p style="color:var(--muted);font-size:14px;margin:0">Чтобы не проверять вручную</p>
           <div class="price">299 ₽ <small>/ месяц</small></div>
           <ul>
-            <li><span class="tick">✓</span> Уведомления в email и Telegram</li>
+            <li><span class="tick">✓</span> Автоматические уведомления на email</li>
             <li><span class="tick">✓</span> Полная история перемещений</li>
             <li><span class="tick">✓</span> До 50 посылок в личном кабинете</li>
-            <li><span class="tick">✓</span> Прогноз даты доставки</li>
-            <li><span class="tick">✓</span> Отмена в один клик</li>
+            <li><span class="tick">✓</span> Без ручной проверки — статус обновляется сам</li>
           </ul>
-          <button class="btn btn-primary" type="button" data-scroll="top">Подключить за 299 ₽</button>
+          <a class="btn btn-primary" href="/app">Подключить за 299 ₽</a>
         </div>
       </div>
 
       <div class="pay-info">
         <div class="pay-item">
           <h4>Что вы получаете</h4>
-          <p>Доступ к платным функциям сервиса: автоматические уведомления о смене статуса посылки на email и в Telegram, полная история перемещений, хранение до 50 посылок и прогноз даты доставки. Услуга цифровая, доставка не требуется.</p>
+          <p>Доступ к платным функциям сервиса: автоматические уведомления о смене статуса посылки на email, полная история перемещений и хранение до 50 посылок в личном кабинете. Услуга цифровая, доставка не требуется.</p>
         </div>
         <div class="pay-item">
           <h4>Как получить доступ</h4>
-          <p>Сразу после оплаты доступ открывается в личном кабинете на этом сайте: уведомления начинают приходить по указанным вами каналам. Ничего скачивать и ждать не нужно.</p>
+          <p>Сразу после оплаты доступ открывается в личном кабинете на этом сайте: уведомления начинают приходить на email, который вы указали при входе. Пароль не нужен — вход по ссылке из письма. Ничего скачивать и ждать не нужно.</p>
         </div>
         <div class="pay-item">
           <h4>Оплата и чек</h4>
           <p>Оплата банковской картой через ЮKassa. Чек об оплате приходит на вашу электронную почту. Данные карты вводятся на защищённой странице платёжного сервиса и нам не передаются.</p>
         </div>
         <div class="pay-item">
-          <h4>Отмена и возврат</h4>
-          <p>Подписку можно отменить в один клик — списаний после отмены не будет. Если платные функции не были предоставлены, вернём деньги: напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>.</p>
+          <h4>Срок действия и возврат</h4>
+          <p>Автопродления нет: оплата разовая на 30 дней, дальше подписка просто заканчивается — списаний без вашего участия не будет. Если платные функции не были предоставлены, вернём деньги: напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>.</p>
         </div>
       </div>
     </div>
@@ -633,15 +637,15 @@
         </details>
         <details>
           <summary><span>Можно ли отслеживать несколько посылок?</span><span>+</span></summary>
-          <p>Да. В подписке доступен личный кабинет: добавляете номера — видите все статусы в одном списке и получаете уведомления.</p>
+          <p>Да. В личном кабинете можно бесплатно вести до 3 посылок, а по подписке — до 50. Все статусы в одном списке, без ручной проверки каждого сайта.</p>
         </details>
         <details>
           <summary><span>Когда придёт уведомление?</span><span>+</span></summary>
-          <p>Как только статус изменится: приём, отправка, прибытие в пункт выдачи, вручение. Уведомления приходят на email или в Telegram.</p>
+          <p>Как только статус изменится: приём, отправка, прибытие в пункт выдачи, вручение. Уведомления приходят на email, указанный при входе. Они работают при активной подписке.</p>
         </details>
         <details>
           <summary><span>Как отменить подписку?</span><span>+</span></summary>
-          <p>В личном кабинете, в один клик. Оплата — за текущий период, без списаний после отмены.</p>
+          <p>Отменять нечего: автопродления нет. Оплата разовая на 30 дней, после окончания срока подписка просто перестаёт действовать, и деньги больше не списываются.</p>
         </details>
       </div>
     </div>
@@ -682,6 +686,7 @@
       <span>© МояПосылка, 2026. Все права защищены.</span>
       <span>Оплата принимается через ЮKassa</span>
     </div>
+    <p class="foot-note">Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post — товарные знаки соответствующих правообладателей. Сервис «МояПосылка» не является официальным продуктом этих компаний, не аффилирован с ними и не представляет их; названия используются исключительно для обозначения служб доставки, по которым ведётся отслеживание.</p>
   </div>
 </footer>
 

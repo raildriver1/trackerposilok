@@ -1,3 +1,5 @@
+import path from "node:path";
+
 const str = (v, d = "") => (v == null || v === "" ? d : String(v));
 const bool = (v, d = false) => (v == null || v === "" ? d : /^(1|true|yes|on)$/i.test(String(v)));
 const num = (v, d) => {
@@ -82,4 +84,38 @@ export const config = {
   },
 
   generic: parseGeneric(process.env.GENERIC_CARRIERS),
+
+  // --- аккаунты, подписка, почта ---
+  dataDir: str(process.env.DATA_DIR, path.resolve(process.cwd(), "var")),
+
+  // Публичный адрес сайта: нужен для ссылок в письмах и return_url ЮKassa.
+  publicBaseUrl: str(process.env.PUBLIC_BASE_URL, "").replace(/\/+$/, ""),
+
+  mail: {
+    host: str(process.env.SMTP_HOST),
+    port: num(process.env.SMTP_PORT, 465),
+    secure: bool(process.env.SMTP_SECURE, num(process.env.SMTP_PORT, 465) === 465),
+    starttls: bool(process.env.SMTP_STARTTLS, true),
+    user: str(process.env.SMTP_USER),
+    pass: str(process.env.SMTP_PASS),
+    from: str(process.env.MAIL_FROM),
+    fromName: str(process.env.MAIL_FROM_NAME, "МояПосылка"),
+  },
+
+  yookassa: {
+    shopId: str(process.env.YOOKASSA_SHOP_ID),
+    secret: str(process.env.YOOKASSA_SECRET_KEY),
+    apiBase: str(process.env.YOOKASSA_API_BASE, "https://api.yookassa.ru/v3"),
+    priceRub: num(process.env.SUBSCRIPTION_PRICE_RUB, 299),
+    // Проверять, что вебхук пришёл из сети ЮKassa (её IP опубликованы).
+    checkIp: bool(process.env.YOOKASSA_CHECK_IP, true),
+  },
+
+  watcherEnabled: bool(process.env.WATCHER_ENABLED, true),
+
+  legal: {
+    fio: str(process.env.LEGAL_FIO, "Укажите ФИО"),
+    inn: str(process.env.LEGAL_INN, "Укажите ИНН"),
+    email: str(process.env.LEGAL_EMAIL, "support@xn----gtbcnlbesfjqhefv9jm.online"),
+  },
 };
