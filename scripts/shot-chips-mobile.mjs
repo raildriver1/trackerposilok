@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+const base = "http://127.0.0.1:8099";
+const b = await chromium.launch({ headless: true });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU", deviceScaleFactor: 2 });
+const p = await ctx.newPage();
+await p.goto(base + "/", { waitUntil: "networkidle" });
+await p.evaluate(() => localStorage.setItem("theme", "dark"));
+await p.reload({ waitUntil: "networkidle" });
+await p.locator("#services").scrollIntoViewIfNeeded();
+await p.waitForTimeout(400);
+await p.locator("#services").screenshot({ path: "scripts/vchips-mobile-dark.png" });
+console.log("overflow:", await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
+await b.close();

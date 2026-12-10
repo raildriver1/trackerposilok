@@ -57,6 +57,7 @@
     --err:#dc2626;
     --radius:18px;
     --shadow:rgba(15,23,42,.07);
+    --shadow-sm:rgba(15,23,42,.05);
   }
   html[data-theme="dark"]{
     --brand:#6f9bff;
@@ -91,6 +92,7 @@
     --warn:#fbbf24;
     --err:#f87171;
     --shadow:rgba(0,0,0,.45);
+    --shadow-sm:rgba(0,0,0,.35);
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
@@ -193,11 +195,17 @@
   .services h2{font-size:clamp(20px,2.4vw,27px);font-weight:800;letter-spacing:-.02em;text-align:center;margin:0 0 26px;color:var(--ink)}
   .chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
   .chip{
-    background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 26px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 26px;
     display:flex;align-items:center;justify-content:center;min-width:132px;height:74px;
-    box-shadow:0 10px 26px rgba(15,23,42,.05);
+    box-shadow:0 10px 26px var(--shadow-sm);
   }
   .chip img{height:38px;width:auto;display:block}
+  /* в тёмной теме логотипы на белой плашке, а не весь блок */
+  html[data-theme="dark"] .chip{padding:10px 20px;box-shadow:none;background:rgba(255,255,255,.05)}
+  /* логотипы цветные — в тёмной теме каждый сидит на своей белой плашке, чтобы не было белых карточек */
+  html[data-theme="dark"] .chip img{
+    height:24px;background:#fff;border-radius:8px;padding:7px 11px;box-sizing:content-box;
+  }
 
   /* ---------- features ---------- */
   .sec-head{max-width:680px;margin-bottom:36px}
