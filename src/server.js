@@ -33,7 +33,6 @@ const LEGAL_TOKENS = {
   "{{ФИО}}": process.env.LEGAL_FIO || "Укажите ФИО",
   "{{ИНН}}": process.env.LEGAL_INN || "Укажите ИНН",
   "{{EMAIL}}": process.env.LEGAL_EMAIL || "support@xn----gtbcnlbesfjqhefv9jm.online",
-  "{{ТЕЛЕФОН}}": process.env.LEGAL_PHONE || "Укажите телефон",
 };
 function renderHtml(buf) {
   let html = buf.toString("utf8");
@@ -246,17 +245,22 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // --- статические страницы и CSS в корне (оферта, политика, реквизиты) ---
-    if (/^\/[A-Za-z0-9._-]+\.(html|css)$/.test(url.pathname)) {
+    // --- статические страницы, CSS и JS в корне (оферта, политика, реквизиты, theme.js) ---
+    if (/^\/[A-Za-z0-9._-]+\.(html|css|js)$/.test(url.pathname)) {
       const rel = decodeURIComponent(url.pathname).replace(/^[/\\]+/, "");
       const file = path.resolve(PUBLIC_DIR, rel);
       const inside = file.startsWith(PUBLIC_DIR + path.sep);
       if (inside && existsSync(file)) {
         const ext = path.extname(file).toLowerCase();
-        const body = ext === ".css" ? readFileSync(file) : renderHtml(readFileSync(file));
+        const types = {
+          ".css": "text/css; charset=utf-8",
+          ".js": "text/javascript; charset=utf-8",
+          ".html": "text/html; charset=utf-8",
+        };
+        const body = ext === ".html" ? renderHtml(readFileSync(file)) : readFileSync(file);
         res.writeHead(200, {
-          "Content-Type": ext === ".css" ? "text/css; charset=utf-8" : "text/html; charset=utf-8",
-          "Cache-Control": ext === ".css" ? "public, max-age=86400" : "no-cache",
+          "Content-Type": types[ext] || "application/octet-stream",
+          "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=86400",
           "Access-Control-Allow-Origin": "*",
         });
         return res.end(body);
