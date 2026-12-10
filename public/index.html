@@ -202,10 +202,7 @@
   .chip img{height:38px;width:auto;display:block}
   /* в тёмной теме логотипы на белой плашке, а не весь блок */
   html[data-theme="dark"] .chip{padding:10px 20px;box-shadow:none;background:rgba(255,255,255,.05)}
-  /* логотипы цветные — в тёмной теме каждый сидит на своей белой плашке, чтобы не было белых карточек */
-  html[data-theme="dark"] .chip img{
-    height:24px;background:#fff;border-radius:8px;padding:7px 11px;box-sizing:content-box;
-  }
+  html[data-theme="dark"] .chip img{height:30px;filter:brightness(1.35) saturate(1.05)}
 
   /* ---------- features ---------- */
   .sec-head{max-width:680px;margin-bottom:36px}

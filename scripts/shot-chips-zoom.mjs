@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const base = "http://127.0.0.1:8099";
+const b = await chromium.launch({ headless: true });
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, locale: "ru-RU", deviceScaleFactor: 3 });
+const p = await ctx.newPage();
+await p.goto(base + "/", { waitUntil: "networkidle" });
+await p.evaluate(() => localStorage.setItem("theme", "dark"));
+await p.reload({ waitUntil: "networkidle" });
+await p.locator(".chips").screenshot({ path: "scripts/vchips-zoom.png" });
+await b.close();
+console.log("ok");
