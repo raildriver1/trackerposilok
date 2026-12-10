@@ -268,6 +268,7 @@
     margin-top:14px;border-radius:14px;padding:14px 16px;font-size:14px;display:none;border:1px solid;
   }
   .toast.show{display:block}
+  .toast a.toast-link{color:inherit;font-weight:700;text-decoration:underline;white-space:nowrap}
   .toast.err{background:var(--toast-err-bg);border-color:var(--toast-err-bd);color:var(--toast-err-fg)}
   .toast.info{background:var(--toast-info-bg);border-color:var(--toast-info-bd);color:var(--toast-info-fg)}
 
@@ -733,9 +734,19 @@ const STATUS_LABEL = {
   unknown: "Статус неизвестен",
 };
 
-function showToast(text, kind = "err") {
+function showToast(text, kind = "err", link = null) {
   toast.className = "toast show " + kind;
   toast.textContent = text;
+  if (link && /^https?:\/\//.test(link)) {
+    const a = document.createElement("a");
+    a.href = link;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.className = "toast-link";
+    a.textContent = "Открыть сайт службы";
+    toast.appendChild(document.createTextNode(" "));
+    toast.appendChild(a);
+  }
 }
 
 function hideToast() {
@@ -820,11 +831,13 @@ document.getElementById("f").addEventListener("submit", async (e) => {
     const body = await res.json().catch(() => null);
     if (!res.ok || !body || !body.ok) {
       const msg = body?.error?.message || `Не удалось проверить номер (HTTP ${res.status})`;
-      throw new Error(msg);
+      const err = new Error(msg);
+      err.link = body?.error?.details?.site || null;
+      throw err;
     }
     render(body.data);
   } catch (e) {
-    showToast(e.message || "Не удалось проверить номер. Попробуйте ещё раз.", "err");
+    showToast(e.message || "Не удалось проверить номер. Попробуйте ещё раз.", "err", e.link || null);
   } finally {
     btn.disabled = false;
     btn.textContent = "Отследить";

@@ -197,16 +197,21 @@ async function fetchOzon(posting) {
   }
 
   if (res.status === 307 || res.status === 403 || res.status === 498 || res.status === 0) {
-    throw upstream("Ozon: не удалось пройти антибот-проверку. Повторите позже.", {
-      status: res.status,
-      body: String(res.text || "").slice(0, 200),
-    });
+    throw upstream(
+      "Ozon не принимает автоматические запросы с этого сервера. Проверьте номер на сайте Ozon — ссылка ниже.",
+      {
+        status: res.status,
+        body: String(res.text || "").slice(0, 200),
+        site: "https://tracking.ozon.ru",
+      },
+    );
   }
 
   if (res.status !== 200) {
     throw upstream("Ozon: трекер вернул ошибку", {
       status: res.status,
       body: String(res.text || "").slice(0, 200),
+      site: "https://tracking.ozon.ru",
     });
   }
 
