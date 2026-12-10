@@ -200,9 +200,9 @@
     box-shadow:0 10px 26px var(--shadow-sm);
   }
   .chip img{height:38px;width:auto;display:block}
-  /* в тёмной теме логотипы на белой плашке, а не весь блок */
-  html[data-theme="dark"] .chip{padding:10px 20px;box-shadow:none;background:rgba(255,255,255,.05)}
-  html[data-theme="dark"] .chip img{height:30px;filter:brightness(1.35) saturate(1.05)}
+  /* в тёмной теме карточка на тёмной поверхности, логотипы того же размера — только подсаживаем яркость */
+  html[data-theme="dark"] .chip{box-shadow:none;background:rgba(255,255,255,.05)}
+  html[data-theme="dark"] .chip img{filter:brightness(1.35) saturate(1.05)}
 
   /* ---------- features ---------- */
   .sec-head{max-width:680px;margin-bottom:36px}
