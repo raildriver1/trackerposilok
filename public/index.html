@@ -153,7 +153,7 @@
   .hero::after{width:420px;height:420px;background:var(--glow-b);bottom:-230px;right:-90px}
   html[data-theme="dark"] .hero::before,
   html[data-theme="dark"] .hero::after{opacity:.5}
-  .hero-grid{position:relative;display:grid;grid-template-columns:1.12fr .88fr;gap:44px;align-items:center}
+  .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.12fr .88fr;gap:44px;align-items:center}
   .eyebrow{
     display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
     color:var(--ink-2);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;
@@ -225,7 +225,7 @@
   .step p{margin:0;color:var(--muted);font-size:14px}
 
   /* ---------- result ---------- */
-  .result-wrap{padding-top:10px}
+  .result-wrap{padding-top:10px;position:relative;z-index:1}
   .result{
     background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;
     box-shadow:0 18px 44px var(--shadow);display:none;scroll-margin-top:86px;
@@ -557,7 +557,7 @@
             <li><span class="tick">✓</span> Полный статус и вся история перемещений</li>
             <li><span class="tick">✓</span> Любая из шести служб, автоопределение по номеру</li>
             <li><span class="tick">✓</span> Повторная проверка по этой же ссылке — без доплаты</li>
-            <li><span class="tick">✓</span> Возврат 10 ₽, если перевозчик не отдал данные</li>
+            <li><span class="tick">✓</span> Возврат 10 ₽ при технической ошибке службы</li>
           </ul>
           <button class="btn btn-primary" type="button" data-scroll="top">Ввести трек-номер</button>
         </div>
@@ -578,7 +578,7 @@
         </div>
         <div class="pay-item">
           <h4>Возврат</h4>
-          <p>Если после оплаты перевозчик технически не отдал данные, 10 ₽ возвращаются автоматически. Если возврат не прошёл — напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>, вернём вручную. Автосписаний нет: каждая проверка оплачивается отдельно.</p>
+          <p>Если после оплаты перевозчик технически не отдал данные (ошибка или таймаут), 10 ₽ возвращаются автоматически. Если данных по номеру ещё нет — отправление не принято службой доставки — оплаченная ссылка работает 90 дней: обновляйте её без доплаты. Если возврат не прошёл — напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>, вернём вручную. Автосписаний нет: каждая проверка оплачивается отдельно.</p>
         </div>
       </div>
     </div>
@@ -639,7 +639,7 @@
         </details>
         <details>
           <summary><span>Трек-номер не находится. Что делать?</span><span>+</span></summary>
-          <p>Проверьте, что номер введён без пробелов и ошибок. Если всё верно, значит отправление ещё не принято службой доставки — нажмите «Обновить» через несколько часов. Повторная проверка по оплаченной ссылке бесплатна. Если данных так и нет, 10 ₽ вернём.</p>
+          <p>Проверьте, что номер введён без пробелов и ошибок. Если всё верно, значит отправление ещё не принято службой доставки: страница покажет «Данных пока нет», а ссылка останется рабочей 90 дней — обновлять можно без доплаты. Если данные не появились из-за технической ошибки службы, 10 ₽ вернём автоматически.</p>
         </details>
         <details>
           <summary><span>Почему статус не меняется несколько дней?</span><span>+</span></summary>
@@ -647,11 +647,11 @@
         </details>
         <details>
           <summary><span>Почему по Ozon иногда нет статуса?</span><span>+</span></summary>
-          <p>Ozon ограничил внешним сервисам доступ к части статусов: некоторые заказы видны только на самом ozon.ru. Мы не выдумываем данные — если статус недоступен, честно сообщаем об этом и возвращаем 10 ₽.</p>
+          <p>Ozon ограничил внешним сервисам доступ к части статусов: некоторые заказы видны только на самом ozon.ru. Мы не выдумываем данные — если статус недоступен, честно сообщаем об этом и даём ссылку на заказ в Ozon. Оплаченная ссылка остаётся рабочей 90 дней, доплачивать за повторные проверки не нужно.</p>
         </details>
         <details>
           <summary><span>Как вернуть деньги?</span><span>+</span></summary>
-          <p>Если перевозчик технически не отдал данные, возврат 10 ₽ происходит автоматически. Если возврат не прошёл или вы считаете услугу неоказанной, напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a> — вернём той же картой в срок до 10 рабочих дней.</p>
+          <p>Если перевозчик технически не отдал данные, возврат 10 ₽ происходит автоматически. Если возврат не прошёл, по номеру так и не появилось событий или вы считаете услугу неоказанной, напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a> — вернём той же картой в срок до 10 рабочих дней.</p>
         </details>
         <details>
           <summary><span>Как оплатить и безопасно ли это?</span><span>+</span></summary>
@@ -791,7 +791,9 @@ function render(d, { paid = false } = {}) {
       <div class="toast show info" style="margin-top:16px">
         Номер корректный, но перевозчик пока не вернул по нему событий. Обычно это значит, что отправление ещё не принято в отделении.
         Нажмите «Обновить» позже — повторная проверка по этой ссылке бесплатна.
-      </div>` : `
+        ${d.sourceUrl ? `<div style="margin-top:8px"><a class="toast-link" href="${esc(d.sourceUrl)}" target="_blank" rel="noopener noreferrer">Открыть на сайте службы</a></div>` : ""}
+      </div>
+      ${paid ? `<div class="r-actions"><button class="btn btn-primary" type="button" id="refresh">Обновить бесплатно</button></div>` : ""}` : `
       <div class="result-body">
         <div>
           <div class="timeline">

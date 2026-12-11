@@ -42,6 +42,10 @@ function carrierName(id) {
   return getCarrier(id)?.name || "Служба доставки";
 }
 
+function carrierSite(id) {
+  return getCarrier(id)?.site || null;
+}
+
 /* ---------- заказ и платёж ---------- */
 
 async function checkout({ req, res, store, readJson, readForm, ip }) {
@@ -147,6 +151,7 @@ function noDataPayload(order) {
     number: order.number,
     carrier: order.carrier,
     carrierName: carrierName(order.carrier),
+    sourceUrl: carrierSite(order.carrier),
     status: "unknown",
     statusText: "Данных пока нет",
     trackingState: "no_data_yet",
@@ -186,7 +191,7 @@ async function buildResult(store, order, { fresh = false, cache } = {}) {
       cache,
       cacheable: !fresh,
     });
-    order.result = { ...data, paid: true, recheckFree: true };
+    order.result = { ...data, paid: true, recheckFree: true, sourceUrl: carrierSite(order.carrier) };
     order.checkedAt = Date.now();
     order.lastError = null;
     store.save();

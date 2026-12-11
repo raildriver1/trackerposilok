@@ -45,8 +45,10 @@ export function getOrder(store, key) {
 
 export function isExpired(order, now = Date.now()) {
   const paidLike = ["paid", "refunded", "refund_failed"].includes(order.status);
-  const ttl = paidLike ? PAID_TTL_MS : UNPAID_TTL_MS;
-  return now - (order.createdAt || 0) > ttl;
+  // Для оплаченных отсчёт идёт от оплаты, чтобы обещанные 90 дней
+  // не «съедались» временем, которое заказ провисел неоплаченным.
+  if (paidLike) return now - (order.paidAt || order.createdAt || 0) > PAID_TTL_MS;
+  return now - (order.createdAt || 0) > UNPAID_TTL_MS;
 }
 
 /** Удаляет просроченные заказы, чтобы db.json не рос бесконечно. */

@@ -83,6 +83,19 @@ test("pruneOrders: удаляет старые неоплаченные и ст�
   store.close();
 });
 
+test("isExpired: у оплаченного заказа 90 дней считаются от оплаты, а не от создания", () => {
+  const store = tmpStore();
+  const slowPay = createOrder(store, { number: "444444", carrier: "cdek-public", priceRub: 10 });
+  slowPay.createdAt = Date.now() - 200 * 24 * 60 * 60 * 1000; // заказ провисел 200 дней
+  slowPay.status = "paid";
+  slowPay.paidAt = Date.now() - 1000;
+  assert.ok(getOrder(store, slowPay.key));
+
+  slowPay.paidAt = Date.now() - PAID_TTL_MS - 1000;
+  assert.equal(getOrder(store, slowPay.key), null);
+  store.close();
+});
+
 test("publicOrder: не отдаёт наружу внутренние поля", () => {
   const store = tmpStore();
   const order = createOrder(store, { number: "80512525079806", carrier: "russianpost-public", priceRub: 10 });
