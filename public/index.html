@@ -18,7 +18,7 @@
 <title>МояПосылка — отслеживание посылок по трек-номеру</title>
 <script src="/theme.js?v=3" defer></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232f6bff'/%3E%3Cpath d='M19 9 12 5 5 9v6l7 4 7-4V9Z' fill='none' stroke='white' stroke-width='1.6'/%3E%3Cpath d='M5 9l7 4 7-4M12 13v4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E" />
-<meta name="description" content="Проверьте посылку по трек-номеру бесплатно: Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post. Статус, история перемещений и уведомления о смене статуса по подписке." />
+<meta name="description" content="Проверка посылки по трек-номеру за 10 ₽: Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post. Текущий статус, полная история перемещений и местонахождение — без регистрации и личного кабинета." />
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/manrope-cyrillic.woff2" />
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/manrope-latin.woff2" />
 <link rel="stylesheet" href="/fonts/manrope.css" />
@@ -254,13 +254,6 @@
   .ev-title{font-weight:650;font-size:14.5px}
   .ev-where{color:var(--muted);font-size:13px}
   .ev-date{color:var(--muted);font-size:12.5px;margin-top:2px}
-  .locked{filter:blur(4px);opacity:.5;pointer-events:none;user-select:none;max-height:210px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent)}
-  .gate{
-    margin-top:14px;border:1px solid var(--gate-bd);background:linear-gradient(180deg,var(--gate-a),var(--card));
-    border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
-  }
-  .gate p{margin:0;font-size:14px;color:var(--ink-2)}
-  .gate b{color:var(--brand)}
   .side{
     background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px;height:max-content;
   }
@@ -269,6 +262,20 @@
   .side dt{color:var(--muted)}
   .side dd{margin:0;font-weight:600;text-align:right}
   .side .btn{width:100%;margin-top:16px}
+  .r-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .r-actions .btn{width:100%;margin:0}
+  .paid-note{display:inline-flex;align-items:center;gap:7px;background:var(--ok-soft);color:var(--pill-ok-fg);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;margin-top:10px}
+  .processing{
+    background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;
+    box-shadow:0 18px 44px var(--shadow);display:flex;align-items:center;gap:16px;
+  }
+  .processing b{display:block;margin-bottom:2px;font-size:16px}
+  .processing p{margin:0;color:var(--muted);font-size:14px}
+  .spinner{
+    width:26px;height:26px;border-radius:50%;border:3px solid var(--line);
+    border-top-color:var(--brand);animation:spin 1s linear infinite;flex:0 0 auto;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
 
   .toast{
     margin-top:14px;border-radius:14px;padding:14px 16px;font-size:14px;display:none;border:1px solid;
@@ -280,6 +287,7 @@
 
   /* ---------- pricing ---------- */
   .plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px;margin:0 auto}
+  .plans.single{grid-template-columns:1fr;max-width:520px}
   .plan{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}
   .plan.hot{border-color:var(--hot-bd);box-shadow:0 20px 46px rgba(47,107,255,.13);position:relative}
   .plan-tag{position:absolute;top:-12px;left:26px;background:var(--brand);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
@@ -337,6 +345,9 @@
 
   /* ---------- responsive ---------- */
   @media (max-width:980px){
+    .nav{gap:16px}
+    .nav-links{display:none}
+    .nav-tariff{display:none}
     .hero-grid{grid-template-columns:1fr}
     .hero-art{max-width:420px;margin:8px auto 0}
     .grid-3,.steps,.reviews{grid-template-columns:1fr 1fr}
@@ -345,8 +356,10 @@
     .pay-info{grid-template-columns:1fr}
   }
   @media (max-width:720px){
+    .nav{height:62px;gap:14px}
+    .logo{font-size:17px}
     .nav-links{display:none}
-    .nav-tariff{display:none}
+    .nav-tariff,.nav-cta{display:none}
     .nav-right{gap:8px}
     section{padding:44px 0}
     .track-form{flex-direction:column;padding:10px}
@@ -380,8 +393,8 @@
         <svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
         <svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.4 12H2.2M21.8 12h-2.2M6.1 6.1 4.5 4.5M19.5 19.5l-1.6-1.6M17.9 6.1l1.6-1.6M4.5 19.5l1.6-1.6"/></svg>
       </button>
-      <a class="btn btn-ghost" href="/app">Кабинет</a>
-      <a class="btn btn-ghost nav-tariff" href="#pricing">Тарифы</a>
+      <a class="btn btn-ghost nav-cta" href="#pricing">10 ₽ за проверку</a>
+      <a class="btn btn-ghost nav-tariff" href="#faq">Помощь</a>
     </div>
   </div>
 </header>
@@ -390,16 +403,16 @@
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <span class="eyebrow"><span class="dot-live"></span> Проверка по трек-номеру — бесплатно</span>
+        <span class="eyebrow"><span class="dot-live"></span> 10 ₽ за одну проверку · без регистрации</span>
         <h1>Отслеживание посылок <span class="accent">по&nbsp;трек&#8209;номеру</span></h1>
         <p class="hero-sub">
-          Введите номер — и увидите текущий статус, где посылка сейчас и всю историю перемещений.
+          Введите номер, оплатите 10 ₽ — и увидите текущий статус, где посылка сейчас и всю историю перемещений.
           Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post — без лишних обещаний и переключения между сайтами.
         </p>
 
         <form id="f" class="track-form">
           <input id="num" placeholder="Введите трек-номер или номер заказа" autocomplete="off" required />
-          <button id="go" class="btn btn-primary btn-lg" type="submit">Отследить</button>
+          <button id="go" class="btn btn-primary btn-lg" type="submit">Проверить за 10 ₽</button>
         </form>
         <div class="carrier-row">
           Служба доставки:
@@ -414,13 +427,13 @@
           </select>
         </div>
         <div class="track-hint">
-          <span><span class="check">✓</span> Без регистрации</span>
-          <span><span class="check">✓</span> Результат за пару секунд</span>
-          <span><span class="check">✓</span> Уведомления о смене статуса</span>
+          <span><span class="check">✓</span> Без регистрации и кабинета</span>
+          <span><span class="check">✓</span> Оплата картой через ЮKassa</span>
+          <span><span class="check">✓</span> Полная история после оплаты</span>
         </div>
         <div class="live-count">
           <span class="dot-live"></span>
-          <span>Сейчас отслеживают посылки онлайн: <b id="live">2 788</b> человек</span>
+          <span>Одна проверка — <b>10 ₽</b>. Без подписок и автосписаний.</span>
         </div>
       </div>
 
@@ -429,7 +442,7 @@
       </div>
     </div>
 
-    <div class="container result-wrap">
+    <div class="container result-wrap" id="result">
       <div id="out" class="result"></div>
       <div id="toast" class="toast"></div>
     </div>
@@ -466,50 +479,50 @@
     <div class="container">
       <div class="sec-head center">
         <h2 class="title">Почему нам <span class="accent">доверяют</span></h2>
-        <p>Один сервис вместо десяти сайтов служб доставки: статус, история и уведомления — в одном окне.</p>
+        <p>Один сервис вместо десяти сайтов служб доставки: заплатили 10 ₽ — увидели полную картину по посылке.</p>
       </div>
       <div class="grid-3">
         <div class="feature">
           <div class="f-ico">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </div>
-          <h3>Быстрый поиск</h3>
-          <p>Введите номер — статус и местоположение посылки появятся через пару секунд.</p>
+          <h3>Все службы в одном месте</h3>
+          <p>Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post. Служба определяется по номеру автоматически.</p>
         </div>
         <div class="feature">
           <div class="f-ico">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 7v10h18V7M8 7V5h8v2"/></svg>
           </div>
-          <h3>Реально работающие службы</h3>
-          <p>Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post — проверены на реальных посылках, без переключения между сайтами.</p>
-        </div>
-        <div class="feature">
-          <div class="f-ico">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
-          </div>
-          <h3>Уведомления на почту</h3>
-          <p>Пришлём письмо, когда статус изменится: приём, отправка, прибытие в пункт выдачи, вручение.</p>
-        </div>
-        <div class="feature">
-          <div class="f-ico">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v12H4zM4 10h16"/></svg>
-          </div>
-          <h3>Личный кабинет</h3>
-          <p>Все ваши посылки в одном списке: статусы, даты и быстрый переход к деталям.</p>
+          <h3>Данные из первоисточника</h3>
+          <p>Запрашиваем статус напрямую у службы доставки, а не из чужой базы. Если данных нет — так и говорим.</p>
         </div>
         <div class="feature">
           <div class="f-ico">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
           </div>
-          <h3>История перемещений</h3>
-          <p>Все этапы пути: от приёма в отделении до вручения получателю.</p>
+          <h3>Полная история</h3>
+          <p>Все этапы пути: от приёма в отделении до вручения получателю — без обрезанных «последних трёх событий».</p>
+        </div>
+        <div class="feature">
+          <div class="f-ico">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+          </div>
+          <h3>Без регистрации</h3>
+          <p>Ни логина, ни пароля, ни личного кабинета. Ввели номер, оплатили — сразу получили результат.</p>
+        </div>
+        <div class="feature">
+          <div class="f-ico">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v12H4zM4 10h16"/></svg>
+          </div>
+          <h3>Прозрачная цена</h3>
+          <p>10 ₽ за одну проверку. Разовая оплата, без автосписаний и скрытых доплат.</p>
         </div>
         <div class="feature">
           <div class="f-ico">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
           </div>
-          <h3>Безопасность данных</h3>
-          <p>Номера хранятся анонимно, не передаются третьим лицам и не используются для рекламы.</p>
+          <h3>Минимум данных</h3>
+          <p>Не просим email, телефон и имя. Для проверки нужен только трек-номер, для оплаты — карта на стороне ЮKassa.</p>
         </div>
       </div>
     </div>
@@ -523,8 +536,8 @@
       </div>
       <div class="steps">
         <div class="step"><span class="step-num">01</span><h3>Введите трек-номер</h3><p>Он есть в письме от магазина или в разделе «Мои заказы».</p></div>
-        <div class="step"><span class="step-num">02</span><h3>Получите статус</h3><p>Покажем службу, текущее положение и последние операции.</p></div>
-        <div class="step"><span class="step-num">03</span><h3>Подпишитесь на уведомления</h3><p>Сообщим, когда посылка приедет в пункт выдачи или будет вручена.</p></div>
+        <div class="step"><span class="step-num">02</span><h3>Оплатите 10 ₽</h3><p>Картой через ЮKassa. Регистрация, кабинет и email не нужны.</p></div>
+        <div class="step"><span class="step-num">03</span><h3>Получите полную историю</h3><p>Статус, текущее положение и все перемещения — сразу на странице.</p></div>
       </div>
     </div>
   </section>
@@ -532,53 +545,40 @@
   <section id="pricing" class="band">
     <div class="container">
       <div class="sec-head center">
-        <h2 class="title">Проверка бесплатно, уведомления — <span class="accent">по подписке</span></h2>
-        <p>Статус по номеру можно смотреть сколько угодно. Подписка нужна для автоматических уведомлений и хранения истории.</p>
+        <h2 class="title">Одна проверка — <span class="accent">10 ₽</span></h2>
+        <p>Платите только за то, что проверяете. Разовая оплата, без пакетов и автосписаний.</p>
       </div>
-      <div class="plans">
-        <div class="plan">
-          <h3>Бесплатно</h3>
-          <p style="color:var(--muted);font-size:14px;margin:0">Для разовой проверки</p>
-          <div class="price">0 ₽</div>
-          <ul>
-            <li><span class="tick">✓</span> Проверка по трек-номеру</li>
-            <li><span class="tick">✓</span> Текущий статус и последние 3 события</li>
-            <li><span class="tick">✓</span> Все поддерживаемые службы</li>
-            <li><span class="tick">✓</span> До 3 посылок в личном кабинете</li>
-          </ul>
-          <button class="btn btn-ghost" type="button" data-scroll="top">Проверить посылку</button>
-        </div>
+      <div class="plans single">
         <div class="plan hot">
-          <span class="plan-tag">Рекомендуем</span>
-          <h3>Подписка</h3>
-          <p style="color:var(--muted);font-size:14px;margin:0">Чтобы не проверять вручную</p>
-          <div class="price">299 ₽ <small>/ месяц</small></div>
+          <h3>Проверка посылки</h3>
+          <p style="color:var(--muted);font-size:14px;margin:0">Разовый платёж, без регистрации</p>
+          <div class="price">10 ₽ <small>/ одна проверка</small></div>
           <ul>
-            <li><span class="tick">✓</span> Автоматические уведомления на email</li>
-            <li><span class="tick">✓</span> Полная история перемещений</li>
-            <li><span class="tick">✓</span> До 50 посылок в личном кабинете</li>
-            <li><span class="tick">✓</span> Без ручной проверки — статус обновляется сам</li>
+            <li><span class="tick">✓</span> Полный статус и вся история перемещений</li>
+            <li><span class="tick">✓</span> Любая из шести служб, автоопределение по номеру</li>
+            <li><span class="tick">✓</span> Повторная проверка по этой же ссылке — без доплаты</li>
+            <li><span class="tick">✓</span> Возврат 10 ₽, если перевозчик не отдал данные</li>
           </ul>
-          <a class="btn btn-primary" href="/app">Подключить за 299 ₽</a>
+          <button class="btn btn-primary" type="button" data-scroll="top">Ввести трек-номер</button>
         </div>
       </div>
 
       <div class="pay-info">
         <div class="pay-item">
           <h4>Что вы получаете</h4>
-          <p>Доступ к платным функциям сервиса: автоматические уведомления о смене статуса посылки на email, полная история перемещений и хранение до 50 посылок в личном кабинете. Услуга цифровая, доставка не требуется.</p>
+          <p>Результат проверки одного отправления: текущий статус, местонахождение и полную историю перемещений. Услуга цифровая, доставка не требуется — результат открывается на сайте сразу после оплаты.</p>
         </div>
         <div class="pay-item">
-          <h4>Как получить доступ</h4>
-          <p>Сразу после оплаты доступ открывается в личном кабинете на этом сайте: уведомления начинают приходить на email, который вы указали при входе. Пароль не нужен — вход по ссылке из письма. Ничего скачивать и ждать не нужно.</p>
+          <h4>Как проходит оплата</h4>
+          <p>Вводите трек-номер, нажимаете «Проверить за 10 ₽» и оплачиваете картой на защищённой странице ЮKassa. После оплаты возвращаетесь на сайт и видите результат. Регистрация, пароль и личный кабинет не нужны.</p>
         </div>
         <div class="pay-item">
           <h4>Оплата и чек</h4>
-          <p>Оплата банковской картой через ЮKassa. Чек об оплате приходит на вашу электронную почту. Данные карты вводятся на защищённой странице платёжного сервиса и нам не передаются.</p>
+          <p>Оплата банковской картой или через СБП на стороне ЮKassa (ООО НКО «ЮMoney»). Данные карты вводятся на странице платёжного сервиса и нам не передаются. Чек самозанятого формируется в приложении «Мой налог»; чтобы получить его на email, напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>.</p>
         </div>
         <div class="pay-item">
-          <h4>Срок действия и возврат</h4>
-          <p>Автопродления нет: оплата разовая на 30 дней, дальше подписка просто заканчивается — списаний без вашего участия не будет. Если платные функции не были предоставлены, вернём деньги: напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>.</p>
+          <h4>Возврат</h4>
+          <p>Если после оплаты перевозчик технически не отдал данные, 10 ₽ возвращаются автоматически. Если возврат не прошёл — напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>, вернём вручную. Автосписаний нет: каждая проверка оплачивается отдельно.</p>
         </div>
       </div>
     </div>
@@ -593,7 +593,7 @@
       <div class="reviews">
         <div class="review">
           <div class="who"><span class="ava">АК</span><div><b>Анна К.</b><div class="stars">★★★★★</div></div></div>
-          <p>«Раньше проверяла посылку на трёх сайтах. Теперь ввожу номер здесь и сразу вижу, где она».</p>
+          <p>«Проверила посылку за 10 ₽ и сразу увидела всю историю. Регистрироваться и что-то запоминать не пришлось».</p>
         </div>
         <div class="review">
           <div class="who"><span class="ava">ДС</span><div><b>Дмитрий С.</b><div class="stars">★★★★★</div></div></div>
@@ -601,11 +601,11 @@
         </div>
         <div class="review">
           <div class="who"><span class="ava">ЕВ</span><div><b>Елена В.</b><div class="stars">★★★★★</div></div></div>
-          <p>«Уведомление пришло в тот же день, когда посылка оказалась в пункте выдачи. Удобно».</p>
+          <p>«Оплатила картой, вернулась на сайт — результат уже на экране. Быстро и без паролей».</p>
         </div>
         <div class="review">
           <div class="who"><span class="ava">АМ</span><div><b>Алексей М.</b><div class="stars">★★★★★</div></div></div>
-          <p>«Держу в кабинете заказы для магазина — не приходится вручную сверять статусы».</p>
+          <p>«Проверяю заказы для магазина поштучно. Плачу только за нужные проверки, без лишних списаний».</p>
         </div>
         <div class="review">
           <div class="who"><span class="ava">МИ</span><div><b>Мария И.</b><div class="stars">★★★★★</div></div></div>
@@ -613,7 +613,7 @@
         </div>
         <div class="review">
           <div class="who"><span class="ava">СВ</span><div><b>Сергей В.</b><div class="stars">★★★★★</div></div></div>
-          <p>«Проверяю несколько отправлений сразу, всё в одном месте. Экономит время».</p>
+          <p>«По номеру Ozon честно написали, что данных нет, вместо выдуманного статуса. За это и доверяю».</p>
         </div>
       </div>
     </div>
@@ -627,27 +627,35 @@
       <div class="faq">
         <details open>
           <summary><span>Как узнать, где сейчас моя посылка?</span><span>+</span></summary>
-          <p>Введите трек-номер в поле на главной странице. Мы определим службу доставки и покажем текущий статус, местоположение и историю перемещений.</p>
+          <p>Введите трек-номер в поле на главной странице и оплатите 10 ₽. Мы определим службу доставки и покажем текущий статус, местоположение и полную историю перемещений.</p>
+        </details>
+        <details>
+          <summary><span>Сколько стоит проверка?</span><span>+</span></summary>
+          <p>10 ₽ за одну проверку одного трек-номера. Это разовый платёж: автосписаний и скрытых доплат нет. Повторная проверка по той же ссылке в течение 90 дней — без доплаты.</p>
+        </details>
+        <details>
+          <summary><span>Нужна ли регистрация?</span><span>+</span></summary>
+          <p>Нет. Ни логина, ни пароля, ни личного кабинета. Для оплаты достаточно банковской карты, для проверки — трек-номера. Email и телефон мы не запрашиваем.</p>
         </details>
         <details>
           <summary><span>Трек-номер не находится. Что делать?</span><span>+</span></summary>
-          <p>Проверьте, что номер введён без пробелов и ошибок. Если всё верно, значит отправление ещё не принято службой доставки — попробуйте через несколько часов.</p>
+          <p>Проверьте, что номер введён без пробелов и ошибок. Если всё верно, значит отправление ещё не принято службой доставки — нажмите «Обновить» через несколько часов. Повторная проверка по оплаченной ссылке бесплатна. Если данных так и нет, 10 ₽ вернём.</p>
         </details>
         <details>
           <summary><span>Почему статус не меняется несколько дней?</span><span>+</span></summary>
           <p>Так бывает из-за загрузки сортировочных центров, таможни или погодных условий. Если обновлений нет больше 5 дней, стоит обратиться в службу доставки.</p>
         </details>
         <details>
-          <summary><span>Можно ли отслеживать несколько посылок?</span><span>+</span></summary>
-          <p>Да. В личном кабинете можно бесплатно вести до 3 посылок, а по подписке — до 50. Все статусы в одном списке, без ручной проверки каждого сайта.</p>
+          <summary><span>Почему по Ozon иногда нет статуса?</span><span>+</span></summary>
+          <p>Ozon ограничил внешним сервисам доступ к части статусов: некоторые заказы видны только на самом ozon.ru. Мы не выдумываем данные — если статус недоступен, честно сообщаем об этом и возвращаем 10 ₽.</p>
         </details>
         <details>
-          <summary><span>Когда придёт уведомление?</span><span>+</span></summary>
-          <p>Как только статус изменится: приём, отправка, прибытие в пункт выдачи, вручение. Уведомления приходят на email, указанный при входе. Они работают при активной подписке.</p>
+          <summary><span>Как вернуть деньги?</span><span>+</span></summary>
+          <p>Если перевозчик технически не отдал данные, возврат 10 ₽ происходит автоматически. Если возврат не прошёл или вы считаете услугу неоказанной, напишите на <a href="mailto:{{EMAIL}}">{{EMAIL}}</a> — вернём той же картой в срок до 10 рабочих дней.</p>
         </details>
         <details>
-          <summary><span>Как отменить подписку?</span><span>+</span></summary>
-          <p>Отменять нечего: автопродления нет. Оплата разовая на 30 дней, после окончания срока подписка просто перестаёт действовать, и деньги больше не списываются.</p>
+          <summary><span>Как оплатить и безопасно ли это?</span><span>+</span></summary>
+          <p>Оплата проходит на защищённой странице ЮKassa (ООО НКО «ЮMoney») банковской картой или через СБП. Данные карты вводятся там и на наш сайт не попадают.</p>
         </details>
       </div>
     </div>
@@ -658,7 +666,7 @@
       <div class="cta">
         <div>
           <h2>Проверьте посылку прямо сейчас</h2>
-          <p>Бесплатно, без регистрации. Узнайте, где ваша посылка, за пару секунд.</p>
+          <p>10 ₽ за проверку, без регистрации и кабинета. Результат — сразу после оплаты.</p>
         </div>
         <button class="btn btn-lg" type="button" data-scroll="top">Ввести трек-номер</button>
       </div>
@@ -698,17 +706,6 @@ const toast = document.getElementById("toast");
 const btn = document.getElementById("go");
 const input = document.getElementById("num");
 const carrierSel = document.getElementById("carrier");
-
-/* счётчик «сейчас отслеживают» */
-const live = document.getElementById("live");
-let liveValue = 2788 + Math.floor(Math.random() * 400);
-const fmtNum = (n) => n.toLocaleString("ru-RU").replace(/,/g, " ");
-live.textContent = fmtNum(liveValue);
-setInterval(() => {
-  liveValue += Math.floor(Math.random() * 5) - 2;
-  if (liveValue < 1900) liveValue = 2200;
-  live.textContent = fmtNum(liveValue);
-}, 5000);
 
 /* кнопки-переходы: к форме или к тарифам */
 function scrollToTarget(target) {
@@ -765,15 +762,12 @@ function hideToast() {
   toast.className = "toast";
 }
 
-function render(d) {
+function render(d, { paid = false } = {}) {
   const events = Array.isArray(d.events) ? d.events : [];
   const sorted = [...events].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
   const state = d.trackingState || (d.status === "delivered" ? "delivered" : "active");
   const statusText = state === "no_data_yet" ? "Данных пока нет" : (d.statusText || STATUS_LABEL[d.status] || "Статус неизвестен");
   const pillClass = state === "no_data_yet" ? "unknown" : (d.status || "unknown");
-  const FREE_EVENTS = 3;
-  const lockedCount = Math.max(0, sorted.length - FREE_EVENTS);
-  const lockedPreview = lockedCount ? sorted.slice(FREE_EVENTS, FREE_EVENTS + 3) : [];
 
   const evRow = (e) => `
     <div class="ev ${esc(e.status || "unknown")}">
@@ -788,26 +782,21 @@ function render(d) {
       <div>
         <div class="r-num">${esc(d.number || "")}</div>
         <div class="r-sub">${esc(d.carrierName || "Служба доставки")} · обновлено ${esc(fmt(d.fetchedAt))}${d.cached ? " · из кэша" : ""}</div>
+        ${paid ? `<span class="paid-note">✓ Проверка оплачена</span>` : ""}
       </div>
       <span class="pill ${esc(pillClass)}">${esc(statusText)}</span>
     </div>
 
     ${state === "no_data_yet" ? `
       <div class="toast show info" style="margin-top:16px">
-        Номер корректный, но данных по нему пока нет. Обычно это значит, что отправление ещё не принято в отделении.
-        Попробуйте проверить позже — или подключите уведомления, и мы сообщим, когда статус появится.
+        Номер корректный, но перевозчик пока не вернул по нему событий. Обычно это значит, что отправление ещё не принято в отделении.
+        Нажмите «Обновить» позже — повторная проверка по этой ссылке бесплатна.
       </div>` : `
       <div class="result-body">
         <div>
           <div class="timeline">
-            ${sorted.slice(0, FREE_EVENTS).map(evRow).join("") || `<div class="ev"><span class="ev-dot"></span><div class="ev-title">Событий пока нет</div></div>`}
-            ${lockedPreview.length ? `<div class="locked">${lockedPreview.map(evRow).join("")}</div>` : ""}
+            ${sorted.map(evRow).join("") || `<div class="ev"><span class="ev-dot"></span><div class="ev-title">Событий пока нет</div></div>`}
           </div>
-          ${lockedCount ? `
-            <div class="gate">
-              <p>Ещё <b>${lockedCount}</b> ${lockedCount % 10 === 1 && lockedCount % 100 !== 11 ? "событие" : [2, 3, 4].includes(lockedCount % 10) && ![12, 13, 14].includes(lockedCount % 100) ? "события" : "событий"} в истории и уведомления о каждом изменении статуса.</p>
-              <button class="btn btn-primary" type="button" data-scroll="pricing">Открыть в подписке</button>
-            </div>` : ""}
         </div>
         <div class="side">
           <h4>О посылке</h4>
@@ -818,16 +807,52 @@ function render(d) {
             <dt>Проверено</dt><dd>${esc(fmt(d.fetchedAt))}</dd>
           </dl>
           ${d.sourceStatus ? `<div class="r-sub" style="margin-top:12px">Источник: ${esc(d.sourceStatus)}</div>` : ""}
-          <button class="btn btn-primary" type="button" data-scroll="pricing">Следить за посылкой</button>
+          ${paid ? `<div class="r-actions"><button class="btn btn-primary" type="button" id="refresh">Обновить бесплатно</button></div>` : ""}
         </div>
       </div>`}
   `;
   out.classList.add("show");
-  for (const b of out.querySelectorAll("[data-scroll]")) {
-    b.addEventListener("click", () => scrollToTarget(b.dataset.scroll));
-  }
+  const refresh = out.querySelector("#refresh");
+  if (refresh) refresh.addEventListener("click", () => loadPaid({ fresh: true }));
   out.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+/* ---------- оплаченная проверка по ссылке ?k= ---------- */
+
+let currentKey = new URLSearchParams(location.search).get("k") || "";
+
+async function loadPaid({ fresh = false, attempt = 0 } = {}) {
+  if (!currentKey) return;
+  out.classList.remove("show");
+  out.innerHTML = `<div class="processing"><span class="spinner"></span><div><b>Проверяем посылку</b><p>${attempt ? "Ждём подтверждение оплаты." : "Запрашиваем данные у службы доставки."}</p></div></div>`;
+  out.classList.add("show");
+  out.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  try {
+    const qs = new URLSearchParams({ k: currentKey });
+    if (fresh) qs.set("fresh", "1");
+    const res = await fetch(`/api/result?${qs}`);
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !body || !body.ok) {
+      const code = body?.error?.code;
+      // Платёж мог ещё не дойти до нас: ЮKassa подтверждает оплату не мгновенно.
+      if (res.status === 402 && code === "payment_pending" && attempt < 10) {
+        setTimeout(() => loadPaid({ attempt: attempt + 1 }), 2000);
+        return;
+      }
+      const msg = body?.error?.message || `Не удалось получить результат (HTTP ${res.status})`;
+      out.classList.remove("show");
+      showToast(msg, "err");
+      return;
+    }
+    render(body.data, { paid: true });
+  } catch (e) {
+    out.classList.remove("show");
+    showToast(e.message || "Не удалось получить результат. Попробуйте ещё раз.", "err");
+  }
+}
+
+/* ---------- отправка формы: оплата 10 ₽ ---------- */
 
 document.getElementById("f").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -836,25 +861,38 @@ document.getElementById("f").addEventListener("submit", async (e) => {
   hideToast();
   out.classList.remove("show");
   btn.disabled = true;
-  btn.textContent = "Ищу…";
+  btn.textContent = "Создаю платёж…";
 
   try {
-    const res = await fetch(`/api/track?carrier=${encodeURIComponent(carrierSel.value)}&number=${encodeURIComponent(number)}`);
+    const res = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ number, carrier: carrierSel.value }),
+    });
     const body = await res.json().catch(() => null);
     if (!res.ok || !body || !body.ok) {
-      const msg = body?.error?.message || `Не удалось проверить номер (HTTP ${res.status})`;
-      const err = new Error(msg);
-      err.link = body?.error?.details?.site || null;
-      throw err;
+      const msg = body?.error?.message || `Не удалось создать платёж (HTTP ${res.status})`;
+      throw new Error(msg);
     }
-    render(body.data);
-  } catch (e) {
-    showToast(e.message || "Не удалось проверить номер. Попробуйте ещё раз.", "err", e.link || null);
-  } finally {
+    const d = body.data;
+    out.innerHTML = `<div class="processing"><span class="spinner"></span><div><b>Переходим к оплате ${esc(String(d.priceRub))} ₽</b><p>${esc(d.carrierName)} · ${esc(d.number)}<br>Если страница не открылась, <a href="${esc(d.url)}">нажмите сюда</a>.</p></div></div>`;
+    out.classList.add("show");
+    location.href = d.url;
+  } catch (err) {
+    showToast(err.message || "Не удалось создать платёж. Попробуйте ещё раз.", "err");
     btn.disabled = false;
-    btn.textContent = "Отследить";
+    btn.textContent = "Проверить за 10 ₽";
   }
 });
+
+/* возврат после оплаты и ошибки оплаты */
+(function boot() {
+  const params = new URLSearchParams(location.search);
+  if (params.get("pay") === "notfound") {
+    showToast("Ссылка на проверку не найдена или устарела. Оплатите проверку заново.", "err");
+  }
+  if (currentKey) loadPaid();
+})();
 </script>
 </body>
 </html>

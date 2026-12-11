@@ -20,16 +20,20 @@ function loadEnv() {
 loadEnv();
 
 const { config } = await import("./config.js");
-const { listCarriers, resolveTarget, getCarrier } = await import("./carriers/index.js");
+const { listCarriers } = await import("./carriers/index.js");
 const { TtlCache } = await import("./lib/cache.js");
-const { AppError } = await import("./lib/errors.js");
 const { getStore } = await import("./lib/store.js");
-const { handleAppRoutes, handleYookassaWebhook } = await import("./account/routes.js");
+const { pruneOrders } = await import("./lib/orders.js");
+const { handlePayRoutes } = await import("./pay/routes.js");
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, "..", "public");
 const cache = new TtlCache(config.cacheTtlSec * 1000);
 const store = getStore(config.dataDir);
+
+// Чистим просроченные заказы при старте и раз в сутки.
+pruneOrders(store);
+setInterval(() => pruneOrders(store), 24 * 60 * 60 * 1000).unref?.();
 
 // --- реквизиты для юридических страниц (задаются переменными окружения) ---
 const LEGAL_TOKENS = {
@@ -45,7 +49,7 @@ function renderHtml(buf) {
   return html;
 }
 
-// --- простой rate limit по IP ---
+// --- простой rate limit по IP для публичных GET-запросов ---
 const buckets = new Map();
 function rateLimited(ip) {
   const now = Date.now();
@@ -68,7 +72,7 @@ function send(res, status, payload, extraHeaders = {}) {
     "Content-Type": typeof payload === "string" ? "text/plain; charset=utf-8" : "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "X-Content-Type-Options": "nosniff",
     ...extraHeaders,
   });
@@ -84,7 +88,11 @@ async function readBody(req, limit = 64 * 1024) {
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > limit) throw new AppError("payload_too_large", "Слишком большой запрос", 413);
+    if (size > limit) {
+      const err = new Error("Слишком большой запрос");
+      err.status = 413;
+      throw err;
+    }
     chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString("utf8");
@@ -103,75 +111,6 @@ async function readJson(req) {
   return body ? JSON.parse(body) : {};
 }
 
-function errorPayload(e) {
-  const err = e instanceof AppError ? e : new AppError("internal_error", "Внутренняя ошибка сервиса", 500);
-  return {
-    ok: false,
-    error: {
-      code: err.code,
-      message: err.message,
-      ...(err.details ? { details: err.details } : {}),
-    },
-  };
-}
-
-async function handleTrack(res, carrier, number, cacheable = true) {
-  const requested = String(carrier || "auto").toLowerCase();
-  const target = resolveTarget(carrier, number);
-
-  const runAdapter = async (adapter, num) => {
-    const key = `${adapter.id}:${num}`;
-    if (cacheable) {
-      const hit = cache.get(key);
-      if (hit) return { data: hit, cached: true };
-    }
-    const data = await adapter.track(num);
-    cache.set(key, data);
-    return { data, cached: false };
-  };
-
-  // Международные номера формата UPU (RA…RU, LP…): Почта России их не всегда
-  // трекает, но Cainiao (AliExpress) — часто да. Если у Почты нет данных и
-  // суффикс не «RU», добираем историю из Cainiao.
-  const isInternationalUpu = /^[A-Z]{2}\d{9}[A-Z]{2}$/i.test(target.number);
-  const looksLikeRussian = /RU$/i.test(target.number);
-
-  if (
-    requested === "auto" &&
-    ["russianpost", "russianpost-public"].includes(target.adapter.id) &&
-    isInternationalUpu &&
-    !looksLikeRussian
-  ) {
-    let primaryData = null;
-    let primaryErr = null;
-    try {
-      primaryData = (await runAdapter(target.adapter, target.number)).data;
-    } catch (e) {
-      primaryErr = e;
-    }
-
-    if (primaryData?.events?.length) {
-      return sendJson(res, 200, { ok: true, data: { ...primaryData, cached: false } });
-    }
-
-    const cainiaoAdapter = getCarrier("cainiao");
-    if (cainiaoAdapter) {
-      try {
-        const cn = (await runAdapter(cainiaoAdapter, target.number)).data;
-        if (cn?.events?.length) return sendJson(res, 200, { ok: true, data: { ...cn, cached: false } });
-      } catch {
-        // Cainiao — необязательный фолбэк: его ошибку не пробрасываем.
-      }
-    }
-
-    if (primaryData) return sendJson(res, 200, { ok: true, data: { ...primaryData, cached: false } });
-    throw primaryErr || new AppError("not_found", "Не удалось найти отправление с таким номером.", 404);
-  }
-
-  const { data, cached } = await runAdapter(target.adapter, target.number);
-  return sendJson(res, 200, { ok: true, data: { ...data, cached } });
-}
-
 const server = http.createServer(async (req, res) => {
   const start = Date.now();
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
@@ -182,33 +121,30 @@ const server = http.createServer(async (req, res) => {
       return send(res, 204, "");
     }
 
-    // --- вебхук ЮKassa (POST JSON, без cookie и CSRF) ---
-    if ((url.pathname === "/pay/webhook" || url.pathname === "/api/yookassa/webhook") && req.method === "POST") {
-      return await handleYookassaWebhook({ req, res, store, readJson });
-    }
-
-    // --- аккаунт, кабинет, оплата (HTML-формы) ---
-    const appHandled = await handleAppRoutes({
+    // --- оплата проверки, результат, вебхук ЮKassa ---
+    const payHandled = await handlePayRoutes({
       req,
       res,
       url,
       store,
+      cache,
       readForm,
+      readJson,
       ip,
     });
-    if (appHandled !== false) return;
+    if (payHandled !== false) return;
 
     if (req.method !== "GET" && req.method !== "HEAD") {
       return sendJson(res, 405, {
         ok: false,
-        error: { code: "method_not_allowed", message: "Поддерживается только GET." },
+        error: { code: "method_not_allowed", message: "Метод не поддерживается." },
       });
     }
 
     if (url.pathname === "/healthz") {
       return sendJson(res, 200, {
         ok: true,
-        data: { status: "ok", uptimeSec: Math.round(process.uptime()), version: "1.1.0" },
+        data: { status: "ok", uptimeSec: Math.round(process.uptime()), version: "2.0.0" },
       });
     }
 
@@ -216,35 +152,23 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, data: listCarriers() });
     }
 
-    // /api/track/:carrier/:number  и  /api/v1/track/:carrier/:number
-    const m = url.pathname.match(/^\/api(?:\/v1)?\/track\/([^/]+)\/([^/]+)$/);
-    if (m) {
+    // Публичный трекинг закрыт: проверка выполняется только по оплаченному
+    // заказу. /api/track?k=... обслуживается в pay/routes.js выше.
+    const trackPath = url.pathname.match(/^\/api(?:\/v1)?\/track(?:\/([^/]+)\/([^/]+))?$/);
+    if (trackPath) {
       if (rateLimited(ip)) {
         return sendJson(res, 429, {
           ok: false,
           error: { code: "rate_limited", message: "Слишком много запросов. Попробуйте позже." },
         });
       }
-      return await handleTrack(res, decodeURIComponent(m[1]), decodeURIComponent(m[2]));
-    }
-
-    // /api/track?number=...&carrier=auto
-    if (url.pathname === "/api/track" || url.pathname === "/api/v1/track") {
-      if (rateLimited(ip)) {
-        return sendJson(res, 429, {
-          ok: false,
-          error: { code: "rate_limited", message: "Слишком много запросов. Попробуйте позже." },
-        });
-      }
-      const number = url.searchParams.get("number") || url.searchParams.get("track");
-      const carrier = url.searchParams.get("carrier") || "auto";
-      if (!number) {
-        return sendJson(res, 400, {
-          ok: false,
-          error: { code: "invalid_number", message: "Передайте номер: ?number=..." },
-        });
-      }
-      return await handleTrack(res, carrier, number);
+      return sendJson(res, 402, {
+        ok: false,
+        error: {
+          code: "payment_required",
+          message: `Проверка по трек-номеру стоит ${config.yookassa.checkPriceRub} ₽. Введите номер на главной странице и оплатите проверку.`,
+        },
+      });
     }
 
     // --- статика: логотипы, шрифты и картинки ---
@@ -278,12 +202,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 404, { ok: false, error: { code: "not_found", message: "Файл не найден." } });
     }
 
-    // --- статика ---
+    // --- главная ---
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const file = path.join(PUBLIC_DIR, "index.html");
       if (existsSync(file)) {
         const html = renderHtml(readFileSync(file));
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Access-Control-Allow-Origin": "*" });
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
         return res.end(html);
       }
     }
@@ -304,7 +228,6 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, {
           "Content-Type": types[ext] || "application/octet-stream",
           "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=86400",
-          "Access-Control-Allow-Origin": "*",
         });
         return res.end(body);
       }
@@ -315,9 +238,12 @@ const server = http.createServer(async (req, res) => {
       error: { code: "not_found", message: "Маршрут не найден." },
     });
   } catch (e) {
-    const err = e instanceof AppError ? e : new AppError("internal_error", e.message || "Внутренняя ошибка", 500);
-    if (!(e instanceof AppError)) console.error("[error]", e);
-    return sendJson(res, err.status || 500, errorPayload(err));
+    const status = e.status || 500;
+    if (status >= 500) console.error("[error]", e);
+    return sendJson(res, status, {
+      ok: false,
+      error: { code: e.code || "internal_error", message: e.message || "Внутренняя ошибка сервиса" },
+    });
   } finally {
     if (process.env.LOG_REQUESTS === "1") {
       console.log(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - start}ms`);
@@ -328,13 +254,8 @@ const server = http.createServer(async (req, res) => {
 server.listen(config.port, config.host, () => {
   console.log(`tracking-service слушает http://${config.host}:${config.port}`);
   console.log(`Перевозчики: ${listCarriers().map((c) => `${c.id}${c.configured ? "" : " (не настроен)"}`).join(", ")}`);
+  console.log(`Цена проверки: ${config.yookassa.checkPriceRub} ₽`);
 });
-
-if (config.watcherEnabled) {
-  const { startWatcher } = await import("./account/watcher.js");
-  startWatcher();
-  console.log("[watcher] опрос посылок запущен");
-}
 
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, async () => {

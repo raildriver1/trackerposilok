@@ -2,19 +2,14 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, unlinkS
 import path from "node:path";
 
 const EMPTY = () => ({
-  version: 1,
-  users: {},
-  sessions: {},
-  magic: {},
-  parcels: {},
-  payments: {},
-  mail: [],
+  version: 2,
+  orders: {},
 });
 
 const WRITE_DELAY_MS = 120;
 
 /**
- * Файловое хранилище: аккаунты, сессии, посылки, платежи.
+ * Файловое хранилище: оплаченные проверки (заказы) и их результаты.
  * Один процесс — держим состояние в памяти, на диск сбрасываем атомарно
  * (temp + rename), чтобы падение посреди записи не убило базу.
  */
@@ -33,7 +28,12 @@ export class Store {
     if (!existsSync(this.file)) return;
     try {
       const parsed = JSON.parse(readFileSync(this.file, "utf8"));
-      this.data = { ...EMPTY(), ...parsed };
+      // Версия 1 хранила аккаунты и подписки — они больше не используются.
+      // Заказы (orders) переживают обновление, остальное просто отбрасываем.
+      this.data = {
+        version: 2,
+        orders: parsed && typeof parsed.orders === "object" && parsed.orders ? parsed.orders : {},
+      };
     } catch (e) {
       // Битый файл не должен стирать данные: откладываем в сторону и начинаем с чистого.
       const backup = `${this.file}.broken-${Date.now()}`;

@@ -5,9 +5,11 @@ import assert from "node:assert/strict";
 process.env.YOOKASSA_SHOP_ID = "shop_1";
 process.env.YOOKASSA_SECRET_KEY = "secret_1";
 process.env.PUBLIC_BASE_URL = "https://example.ru";
-process.env.SUBSCRIPTION_PRICE_RUB = "299";
+process.env.CHECK_PRICE_RUB = "10";
 
-const { createPayment, fetchPayment, paymentsEnabled, isSucceeded } = await import("../src/payments/yookassa.js");
+const { createPayment, createRefund, fetchPayment, paymentsEnabled, isSucceeded, isCanceled } = await import(
+  "../src/payments/yookassa.js"
+);
 
 function stubFetch(handler) {
   const calls = [];
@@ -30,7 +32,7 @@ test("paymentsEnabled: true при наличии shopId, secret и публич
   assert.equal(paymentsEnabled(), true);
 });
 
-test("createPayment: корректное тело запроса, чек 54-ФЗ, Basic-auth и Idempotence-Key", async () => {
+test("createPayment: 10 ₽ за одну проверку, без чека, Basic-auth и Idempotence-Key", async () => {
   const calls = stubFetch(() =>
     jsonResponse(200, {
       id: "pay_123",
@@ -39,7 +41,7 @@ test("createPayment: корректное тело запроса, чек 54-Ф�
     })
   );
 
-  const payment = await createPayment({ userId: "u1", email: "buyer@test.ru", returnKey: "rk-1" });
+  const payment = await createPayment({ returnKey: "rk-1", number: "80512525079806", carrier: "russianpost-public" });
   assert.equal(payment.id, "pay_123");
   assert.equal(payment.confirmation.confirmation_url, "https://yoomoney.ru/checkout/pay_123");
 
@@ -48,36 +50,37 @@ test("createPayment: корректное тело запроса, чек 54-Ф�
   assert.equal(url, "https://api.yookassa.ru/v3/payments");
   assert.equal(opts.method, "POST");
 
-  // Basic-авторизация shopId:secretKey
   const expectedAuth = "Basic " + Buffer.from("shop_1:secret_1").toString("base64");
   assert.equal(opts.headers.Authorization, expectedAuth);
   assert.ok(opts.headers["Idempotence-Key"], "должен быть Idempotence-Key для защиты от дублей");
 
   const body = JSON.parse(opts.body);
-  assert.equal(body.amount.value, "299.00");
+  assert.equal(body.amount.value, "10.00");
   assert.equal(body.amount.currency, "RUB");
   assert.equal(body.capture, true);
   assert.equal(body.confirmation.type, "redirect");
   assert.equal(body.confirmation.return_url, "https://example.ru/pay/return?k=rk-1");
-  assert.equal(body.metadata.userId, "u1");
   assert.equal(body.metadata.returnKey, "rk-1");
-
-  // чек: email покупателя, услуга, ставка НДС 1 (без НДС)
-  assert.equal(body.receipt.customer.email, "buyer@test.ru");
-  const item = body.receipt.items[0];
-  assert.equal(item.vat_code, 1);
-  assert.equal(item.payment_subject, "service");
-  assert.equal(item.payment_mode, "full_payment");
-  assert.equal(item.amount.value, "299.00");
-  assert.equal(item.quantity, "1.00");
+  assert.equal(body.metadata.number, "80512525079806");
+  assert.equal(body.metadata.carrier, "russianpost-public");
+  assert.match(body.description, /10/);
+  assert.equal(body.receipt, undefined, "магазин без фискализации: чек не передаём");
 });
 
 test("createPayment: ошибка API пробрасывается с описанием", async () => {
   stubFetch(() => jsonResponse(400, { type: "error", description: "Неверный магазин" }));
-  await assert.rejects(
-    () => createPayment({ userId: "u1", email: "b@test.ru", returnKey: "rk" }),
-    /Неверный магазин/
-  );
+  await assert.rejects(() => createPayment({ returnKey: "rk", number: "123456" }), /Неверный магазин/);
+});
+
+test("createRefund: возврат 10 ₽ по payment_id", async () => {
+  const calls = stubFetch(() => jsonResponse(200, { id: "ref_1", status: "succeeded" }));
+  const refund = await createRefund({ paymentId: "pay_9", priceRub: 10, returnKey: "rk-9" });
+  assert.equal(refund.id, "ref_1");
+  assert.equal(calls[0].url, "https://api.yookassa.ru/v3/refunds");
+  const body = JSON.parse(calls[0].opts.body);
+  assert.equal(body.payment_id, "pay_9");
+  assert.equal(body.amount.value, "10.00");
+  assert.equal(calls[0].opts.headers["Idempotence-Key"], "refund-rk-9");
 });
 
 test("fetchPayment: GET по id и isSucceeded по статусу+paid", async () => {
@@ -88,4 +91,6 @@ test("fetchPayment: GET по id и isSucceeded по статусу+paid", async 
   assert.equal(isSucceeded(p), true);
   assert.equal(isSucceeded({ status: "pending", paid: false }), false);
   assert.equal(isSucceeded({ status: "succeeded", paid: false }), false);
+  assert.equal(isCanceled({ status: "canceled" }), true);
+  assert.equal(isCanceled({ status: "pending" }), false);
 });

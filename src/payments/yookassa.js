@@ -42,16 +42,20 @@ async function request(path, { method = "GET", body, idempotenceKey } = {}) {
 }
 
 /**
- * Создаёт платёж и возвращает ссылку на оплату.
- * @param {{ userId: string, email: string, returnKey: string }} args
+ * Создаёт платёж за одну проверку посылки.
+ * Возвращает объект платежа ЮKassa (нужен confirmation.confirmation_url).
+ *
+ * @param {{ returnKey: string, number: string, carrier?: string, priceRub?: number }} args
  */
-export async function createPayment({ userId, email, returnKey }) {
-  const amount = Number(config.yookassa.priceRub).toFixed(2);
-  const description = `Подписка «МояПосылка» на 30 дней (${amount} ₽)`;
+export async function createPayment({ returnKey, number, carrier, priceRub }) {
+  const amount = Number(priceRub || config.yookassa.checkPriceRub).toFixed(2);
+  const description = `Проверка посылки по трек-номеру — ${amount} ₽`;
 
   return request("/payments", {
     method: "POST",
-    idempotenceKey: crypto.randomUUID(),
+    // Ключ идемпотентности привязан к заказу: повторная отправка формы
+    // не создаст второй платёж, а вернёт тот же.
+    idempotenceKey: `order-${returnKey}`,
     body: {
       amount: { value: amount, currency: "RUB" },
       capture: true,
@@ -60,19 +64,12 @@ export async function createPayment({ userId, email, returnKey }) {
         type: "redirect",
         return_url: `${config.publicBaseUrl}/pay/return?k=${encodeURIComponent(returnKey)}`,
       },
-      metadata: { userId, returnKey },
-      receipt: {
-        customer: { email },
-        items: [
-          {
-            description: "Доступ к подписке «МояПосылка», 30 дней",
-            quantity: "1.00",
-            amount: { value: amount, currency: "RUB" },
-            vat_code: 1,
-            payment_subject: "service",
-            payment_mode: "full_payment",
-          },
-        ],
+      // Чек не передаётся: магазин работает без фискализации
+      // (fiscalization_enabled: false), а email мы не собираем.
+      metadata: {
+        returnKey,
+        number,
+        ...(carrier ? { carrier } : {}),
       },
     },
   });
@@ -82,6 +79,26 @@ export async function fetchPayment(paymentId) {
   return request(`/payments/${encodeURIComponent(paymentId)}`);
 }
 
+/**
+ * Возврат за неоказанную услугу. Используется, если перевозчик
+ * технически не отдал данные после успешной оплаты.
+ */
+export async function createRefund({ paymentId, priceRub, returnKey }) {
+  const amount = Number(priceRub || config.yookassa.checkPriceRub).toFixed(2);
+  return request("/refunds", {
+    method: "POST",
+    idempotenceKey: `refund-${returnKey}`,
+    body: {
+      payment_id: paymentId,
+      amount: { value: amount, currency: "RUB" },
+    },
+  });
+}
+
 export function isSucceeded(payment) {
   return payment?.status === "succeeded" && payment?.paid === true;
+}
+
+export function isCanceled(payment) {
+  return payment?.status === "canceled";
 }

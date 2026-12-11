@@ -4,10 +4,12 @@
 отправления: одинаковый формат статусов и событий независимо от перевозчика.
 
 ```
-GET /api/track/auto/RA123456789RU
-GET /api/track/cdek/1039749256
-GET /api/track?number=OZON1234567890&carrier=auto
+POST /api/checkout            {"number":"80512525079806","carrier":"auto"} → ссылка на оплату 10 ₽
+GET  /pay/return?k=<ключ>     возврат из ЮKassa → редирект на /?k=<ключ>
+GET  /api/result?k=<ключ>     результат оплаченной проверки (+ 90 дней бесплатных повторов)
 ```
+
+Публичного бесплатного трекинга нет: каждая проверка стоит 10 ₽ и оплачивается через ЮKassa.
 
 ## Что реально работает и что нужно для запуска
 
@@ -36,7 +38,7 @@ GET /api/track?number=OZON1234567890&carrier=auto
 **Почта России** — без ключа, через публичный JSON-API самого сайта:
 
 ```bash
-curl "http://localhost:8080/api/track/auto/80512525079806"
+curl "http://localhost:8080/api/result?k=<ключ-заказа>"
 ```
 
 Как это работает:
@@ -57,7 +59,9 @@ curl "http://localhost:8080/api/track/auto/80512525079806"
 **СДЭК** — тоже без ключа, через JSON личного кабинета:
 
 ```bash
-curl "http://localhost:8080/api/track/auto/10192604102"
+curl -X POST http://localhost:8080/api/checkout \
+  -H "Content-Type: application/json" \
+  -d '{"number":"10192604102","carrier":"cdek-public"}'
 ```
 
 - `GET my.cdek.ru/api/lkfl/v3/tracing/trackInfoBeta/<номер>`
@@ -76,6 +80,9 @@ Ozon, 5Post, DPD, ПЭК.
 ```bash
 curl "http://localhost:8080/api/track/trackgo/80512525079806"
 ```
+
+В платной схеме этот путь используется внутри оплаченного заказа: адаптер вызывается
+из `src/lib/tracking.js`, а прямой `/api/track` отвечает `402 payment_required`.
 
 ## Быстрый старт
 
@@ -104,7 +111,9 @@ npm run install:browser   # ставит playwright + Chromium
 
 ```bash
 curl "http://localhost:8080/api/carriers"
-curl "http://localhost:8080/api/track/cdek/1039749256"
+curl -X POST http://localhost:8080/api/checkout \
+  -H "Content-Type: application/json" \
+  -d '{"number":"80512525079806","carrier":"auto"}'
 ```
 
 ## API
@@ -117,15 +126,37 @@ curl "http://localhost:8080/api/track/cdek/1039749256"
 { "ok": true, "data": [ { "id": "cdek", "name": "СДЭК", "modes": ["api"], "configured": true, "hint": "..." } ] }
 ```
 
-### `GET /api/track/:carrier/:number`
+### `POST /api/checkout`
 
-`carrier` — `cdek`, `cdek-public`, `russianpost`, `russianpost-public`, `boxberry`, `ozon`, `cainiao`, `aliexpress`, `fivepost`, `wildberries`, `yandexmarket`, `trackgo`, `gdeposylka`, `auto`.
+Создаёт заказ и платёж ЮKassa на 10 ₽. Тело — JSON или form:
 
-### `GET /api/track?carrier=auto&number=...`
+```json
+{ "number": "80512525079806", "carrier": "auto" }
+```
 
-То же самое query-параметрами. Алиас: `/api/v1/track/...`.
+Ответ: `{ "ok": true, "data": { "key": "...", "url": "https://yoomoney.ru/...", "priceRub": 10, "number": "...", "carrierName": "..." } }`.
+`url` — страница оплаты, `key` — ключ результата (он же `k` в ссылке `/pay/return?k=`).
 
-Ответ:
+Коды: `invalid_number` (400), `rate_limited` (429), `payments_disabled` (503), `payment_failed` (502).
+
+### `GET /api/result?k=<ключ>`
+
+Результат оплаченной проверки. Пока платёж не подтверждён — `402 payment_pending`;
+после оплаты — тот же конверт с историей, что и раньше. `&fresh=1` — принудительно
+опросить перевозчика заново; повторные проверки по ссылке бесплатны 90 дней.
+
+`/api/track?k=<ключ>` — алиас. Без `k` любой `/api/track/...` отвечает `402 payment_required`.
+
+### `GET /pay/return?k=<ключ>`
+
+Точка возврата из ЮKassa: `303` на `/?k=<ключ>` (или `/?pay=notfound`, если заказ истёк).
+
+### `POST /pay/webhook`
+
+Уведомления ЮKassa (`payment.succeeded` / `payment.canceled`). Проверка IP из сетей
+ЮKassa (`YOOKASSA_CHECK_IP=1`) плюс перепроверка платежа через API.
+
+### Формат результата
 
 ```json
 {
@@ -159,6 +190,9 @@ curl "http://localhost:8080/api/track/cdek/1039749256"
 
 Коды: `invalid_number` (400), `not_found` (404), `unsupported` (422), `not_configured` (503),
 `browser_unavailable` (503), `rate_limited` (429), `upstream_error` (502), `network_error` (504).
+Оплата: `payment_required` (402), `payment_pending` (402), `payment_canceled` (402),
+`refunded` (402), `order_not_found` (404), `payment_failed` (502), `refund_failed` (502),
+`payments_disabled` (503).
 
 ## Нормализованные статусы
 
@@ -187,12 +221,20 @@ src/
     http.js              таймауты, ретраи, разбор JSON
     normalize.js         единая модель событий и статусов
     detect.js            определение перевозчика по формату номера
+    tracking.js          прогон адаптера + фолбэк на Cainiao
+    orders.js            заказы: ключи, TTL 1 день / 90 дней, публичная проекция
+    store.js             файловое хранилище заказов (db.json, атомарный сброс)
     cache.js             TTL-кэш
     errors.js            коды ошибок
+  pay/
+    routes.js            checkout, result, /pay/return, вебхук, автовозврат
+  payments/
+    yookassa.js          создание платежа и возврата, проверка статуса
 ```
 
-Кэш — в памяти процесса (TTL `CACHE_TTL_SEC`, по умолчанию 5 минут). Базы данных нет:
-сервис ничего не хранит между перезапусками.
+Кэш — в памяти процесса (TTL `CACHE_TTL_SEC`, по умолчанию 5 минут). На диске —
+только `var/db.json` с заказами (неоплаченные живут сутки, оплаченные 90 дней;
+просроченные удаляются при старте и раз в сутки).
 
 ## Подключить любого другого перевозчика без кода
 
