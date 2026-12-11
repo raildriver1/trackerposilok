@@ -16,6 +16,48 @@
   })();
 </script>
 <title>МояПосылка — отслеживание посылок по трек-номеру</title>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=115018823', 'ym');
+
+    ym(115018823, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/115018823" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+<script>
+  /* Цели Метрики для Директа: один вызов на событие. */
+  window.mpGoal = function (name, params) {
+    params = params || {};
+    try {
+      if (params.revenue) {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          ecommerce: {
+            currencyCode: "RUB",
+            purchase: {
+              actionField: { id: params.orderId || "", revenue: Number(params.revenue) || 0 },
+              products: [{ id: "track-check", name: "Проверка посылки", price: Number(params.revenue) || 0, quantity: 1 }],
+            },
+          },
+        });
+      }
+    } catch (e) {}
+    try { if (window.ym) window.ym(115018823, "reachGoal", name, params); } catch (e) {}
+  };
+  window.mpGoalOnce = function (name, key, params) {
+    var k = "mp_goal_" + name + "_" + key;
+    try {
+      if (localStorage.getItem(k)) return;
+      localStorage.setItem(k, "1");
+    } catch (e) {}
+    window.mpGoal(name, params);
+  };
+</script>
 <script src="/theme.js?v=3" defer></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232f6bff'/%3E%3Cpath d='M19 9 12 5 5 9v6l7 4 7-4V9Z' fill='none' stroke='white' stroke-width='1.6'/%3E%3Cpath d='M5 9l7 4 7-4M12 13v4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E" />
 <meta name="description" content="Проверка посылки по трек-номеру за 10 ₽: Почта России, СДЭК, Ozon, AliExpress, Cainiao и 5Post. Текущий статус, полная история перемещений и местонахождение — без регистрации и личного кабинета." />
@@ -815,7 +857,10 @@ function render(d, { paid = false } = {}) {
   `;
   out.classList.add("show");
   const refresh = out.querySelector("#refresh");
-  if (refresh) refresh.addEventListener("click", () => loadPaid({ fresh: true }));
+  if (refresh) refresh.addEventListener("click", () => {
+    window.mpGoal("recheck", { paid: paid ? 1 : 0, carrier: d.carrier || "" });
+    loadPaid({ fresh: true });
+  });
   out.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -843,11 +888,20 @@ async function loadPaid({ fresh = false, attempt = 0 } = {}) {
         return;
       }
       const msg = body?.error?.message || `Не удалось получить результат (HTTP ${res.status})`;
+      if (code === "payment_canceled") window.mpGoalOnce("payment_canceled", currentKey);
+      if (code === "refunded") window.mpGoalOnce("payment_refunded", currentKey);
       out.classList.remove("show");
       showToast(msg, "err");
       return;
     }
     render(body.data, { paid: true });
+    const paidOrder = body.data.order || {};
+    window.mpGoalOnce("payment_success", currentKey, {
+      revenue: Number(paidOrder.priceRub) || 0,
+      orderId: currentKey,
+      carrier: paidOrder.carrier || "",
+    });
+    if (body.data.trackingState === "no_data_yet") window.mpGoalOnce("no_data", currentKey);
   } catch (e) {
     out.classList.remove("show");
     showToast(e.message || "Не удалось получить результат. Попробуйте ещё раз.", "err");
@@ -864,6 +918,7 @@ document.getElementById("f").addEventListener("submit", async (e) => {
   out.classList.remove("show");
   btn.disabled = true;
   btn.textContent = "Создаю платёж…";
+  window.mpGoal("track_submit", { carrier: carrierSel.value || "" });
 
   try {
     const res = await fetch("/api/checkout", {
@@ -877,6 +932,7 @@ document.getElementById("f").addEventListener("submit", async (e) => {
       throw new Error(msg);
     }
     const d = body.data;
+    window.mpGoal("payment_start", { carrier: d.carrierName || "", price: d.priceRub || 0 });
     out.innerHTML = `<div class="processing"><span class="spinner"></span><div><b>Переходим к оплате ${esc(String(d.priceRub))} ₽</b><p>${esc(d.carrierName)} · ${esc(d.number)}<br>Если страница не открылась, <a href="${esc(d.url)}">нажмите сюда</a>.</p></div></div>`;
     out.classList.add("show");
     location.href = d.url;
