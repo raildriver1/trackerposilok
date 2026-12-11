@@ -249,7 +249,7 @@ export async function fetchRussianPostPublic(number) {
 
 export const russianpostPublic = {
   id: "russianpost-public",
-  name: "Почта России (публичный API, без ключа)",
+  name: "Почта России",
   site: "https://www.pochta.ru/tracking",
   modes: ["public"],
   configured: () => true,

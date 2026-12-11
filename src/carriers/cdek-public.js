@@ -167,7 +167,7 @@ export async function fetchCdekPublic(number) {
 
 export const cdekPublic = {
   id: "cdek-public",
-  name: "СДЭК (публичный API, без ключа)",
+  name: "СДЭК",
   site: "https://www.cdek.ru/ru/tracking",
   modes: ["public"],
   configured: () => true,
